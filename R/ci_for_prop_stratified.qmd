@@ -8,11 +8,11 @@ csl: nature.csl
 
 As documented [here](https://communities.sas.com/t5/SASware-Ballot-Ideas/Confidence-limits-using-the-Miettinen-Nurminen-stratified-method/idi-p/829317), there is a requirement to use methods other than the simple Approximate Normal ('Wald') method, for confidence intervals (CIs) when comparing proportions from stratified datasets. In certain cases, for example, when you have a baseline imbalance of stratification factors, or when the treatment allocation scheme was stratified, it is important to control for the stratification factors. Stratified analysis may also be employed when combining the results of two pivotal trials for an Integrated Summary of Efficacy (although the validity of such a meta-analysis using only two studies may be questionable).
 
-The stratified Miettinen-Nurminen 1985 asymptotic score method is of particular interest, because it is often recommended and used by regulatory authorities for clinical trial submissions. It is particularly relevant for non-inferiority trials, where the confidence limits correspond to hypothesis tests with the variance estimated under the (non-zero) null hypothesis. A modification of the stratified score approach is provided by the Skewness-Corrected Asymptotic Score (SCAS) method, for potential improvement in type 1 error rates achieved by such one-sided tests, especially for ratio contrasts or designs with uneven treatment allocation.
+The stratified Miettinen-Nurminen 1985 asymptotic score method from [@miettinen1985] is of particular interest, because it is often recommended and used by regulatory authorities for clinical trial submissions. It is particularly relevant for non-inferiority trials, where the confidence limits correspond to hypothesis tests with the variance estimated under the (non-zero) null hypothesis. A modification of the stratified score approach is provided by the Skewness-Corrected Asymptotic Score (SCAS) method in [@laud2017], for potential improvement in type 1 error rates achieved by such one-sided tests, especially for ratio contrasts or designs with uneven treatment allocation.
 
 Note that Miettinen & Nurminen defined methods for estimating relative risk (RR) and odds ratio (OR), as well as for the risk difference (RD). Also note that there are variations of the Miettinen-Nurminen method, depending on the weights used: the original version as published in the 1985 paper uses an iterative weighting scheme. An alternative simpler version using Mantel-Haenszel weighting is often employed instead for RD, having been found to produce similar results in a 2008 ASA paper[@lu2008].
 
-\[(Check & add citation - Tang2020?) - Use of either of these weighting schemes for RD and RR has been shown to be consistent with the efficient score and the CMH test for association. For the same consistency in analysis of stratified OR, it is necessary to use INV weights instead of MH.\]
+Use of either of these weighting schemes for RD and RR has been shown to be consistent with the efficient score and the CMH test for association. For the same consistency in analysis of stratified OR, it is necessary to use INV weights instead of MH. See [@tang2020].
 
 Alternative methods for stratified CIs include the Approximate Normal (Mantel-Haenszel with Sato variance estimate), Summary Score, Stratified Newcome, and Klingenberg methods.
 
@@ -114,6 +114,7 @@ ratesci_out1 <- ratesci::scoreci(
     weighting = "MH", #MH weights as recommended by Lu 2008
   )
 
+cat("ratesci MN method for RD, Mantel-Haenszel weights:\n")
 ratesci_out1$estimates[, 1:3]
 
 
@@ -130,6 +131,7 @@ ratesci_out2 <- ratesci::scoreci(
   weighting = "MN", #Iterative MN weights from 1985 paper
 )
 
+cat("\nratesci MN method for RD, MN weights:\n")
 ratesci_out2$estimates[, 1:3]
 ```
 
@@ -156,6 +158,7 @@ cicalc_out <- cicalc::ci_prop_diff_mn_strata(
   data = adcibc
   )
   
+cat("cicalc MN method for RD, Mantel-Haenszel weights:\n")
 c(cicalc_out$conf.low, cicalc_out$estimate, cicalc_out$conf.high)
 
 
@@ -208,13 +211,16 @@ indat2 <- indat |>
 
 # This function applies MN weighting only
 saslm_out <- sasLM::RDmn(indat2)
-saslm_out$Common[3:5]
+cat("sasLM MN method for RD, MN weights:\n")
+saslm_out$Common[c(4,3,5)]
 
 ```
 
-## Non-inferiority tests and other output
+## Non-inferiority tests
 
-`ratesci::scoreci()` and `cicalc::ci_prop_diff_mn_strata()` both offer the facility to output a test statistic and p-value for a one-sided hypothesis test against a specified non-zero null value for the RD contrast. These tests use the z-statistic formulation of the score statistic, rather than the chi-squared version in the Miettinen and Nurminen paper.
+`ratesci::scoreci()` and `cicalc::ci_prop_diff_mn_strata()` both offer the facility to output a test statistic and p-value for a one-sided hypothesis test against a specified non-zero null value for the RD contrast. These tests use the z-statistic formulation of the score statistic, rather than the chi-squared version in the Miettinen and Nurminen paper (which is the same statistic, squared).
+
+Note that the `cicalc` version gives a p-value derived from the *absolute value* of the z-statistic. This means that the p-value cannot be \>0.5, and there is a risk of results being misinterpreted. For example, suppose the intention is to test against a non-inferiority margin of -0.1 where the outcome is a cure rate, (H0: delta ≤ -0.1), but the experimental treatment actually turns out to perform very badly. e.g. 140/200 vs 180/200. The output from `cicalc` would give a misleading result of `p=0.005` (implying a conclusion of non-inferiority) instead of `p=0.995` (though naturally the confusion could be immediately resolved upon inspection of the confidence interval). The corresponding output from `ratesci` provides both p-values, for either a left-sided or right-sided non-inferiority test as appropriate, depending on the direction of the inequality in the null hypothesis.
 
 ```{r}
 
@@ -232,6 +238,7 @@ ratesci_out3 <- ratesci::scoreci(
     weighting = "MH", #MH weights as recommended by Lu 2008
   )
 
+cat("Non-inferiority test output from ratesci::scoreci():\n")
 ratesci_out3$pval
 
 cicalc_out2 <- cicalc::ci_prop_diff_mn_strata(
@@ -242,14 +249,22 @@ cicalc_out2 <- cicalc::ci_prop_diff_mn_strata(
   data = adcibc
   )
 
+cat("\nNon-inferiority test output from cicalc:\n")
 cicalc_out2
-
 
 ```
 
+## Stratum heterogeneity
+
+It can be important to check that the treatment effect is consistent across strata, to ensure that the results are interpretable as a 'common treatment effect'. This may be checked informally - for example by plotting per-stratum estimates and CIs in a forest plot - or formally by conducting a test for heterogeneity (or treatment-by-stratum interaction). `ratesci::scoreci()` includes output for such a test in the `$Qtest` element of the output, using methodology as described in [@Laud2017], which quantifies the heterogeneity within the score test framework.
+
+It is worth noting that the treatment effect can often be consistent across strata for one contrast parameter but not for another. For example, with 3 strata where the comparator response is 0.05, 0.1 and 0.2, a consistent treatment effect of RD = 0.1 would produce experimental group responses of 0.15, 0.2 and 0.3. The corresponding per-stratum treatment effects on the RR scale would be 3, 2 and 1.5.
+
+An alternative to relying on an assumption of a fixed treatment effect across strata is to build any variability in stratum estimates into the confidence interval using a 'random effects' type approach. This is available using the t-distribution Asymptotic Score (TDAS) method given by `ratesci::tdasci()`, which is the score test equivalent of a Hartung-Knapp-Sidik-Jonkman method.
+
 # Relative Risk
 
-In some settings, it may be more clinically relevant to quantify the treatment effect as a relative risk instead of a difference. Only {ratesci} and {sasLM} provide functions for such analysis. Miettinen and Nurminen applied the same methodology to the estimation of the RR contrast parameter, and Laud proposed the corresponding skewness corrected SCAS method. In the single-stratum case, the skewness correction is found to make substantial improvements to the type 1 error rates for one-sided testing. Example code for producing the Miettinen-Nurminen and SCAS CIs for stratified RD, with either MN or MH weights, is shown below.
+In some settings, it may be more clinically relevant (or may give more consistent per-stratum estimates) to quantify the treatment effect as a relative risk instead of a difference. Only {ratesci} and {sasLM} provide functions for such analysis. Miettinen and Nurminen applied the same methodology to the estimation of the RR contrast parameter, and Laud proposed the corresponding skewness corrected SCAS method. In the single-stratum case, the skewness correction is found to make substantial improvements to the type 1 error rates for one-sided testing, especially for the RR contrast. Example code for producing the Miettinen-Nurminen and SCAS CIs for stratified RR, with either MN or MH weights, is shown below.
 
 ```{r}
 ratesci_out3 <- ratesci::scoreci(
@@ -265,10 +280,12 @@ ratesci_out3 <- ratesci::scoreci(
     weighting = "MN", #MN iterative weights
   )
 
+cat("MN method for RR, MN weights:\n")
 ratesci_out3$estimates[, 1:3]
 
+cat("\nMN method for RR, from sasLM:\n")
 saslm_out <- sasLM::RRmn(indat2)
-saslm_out$Common[3:5]
+saslm_out$Common[c(4,3,5)]
 
 ratesci_out4 <- ratesci::scoreci(
     x1 = indat$x1,  #n events in trt 1 (Active)
@@ -283,6 +300,7 @@ ratesci_out4 <- ratesci::scoreci(
     weighting = "MN", #MN iterative weights
   )
 
+cat("\nSCAS method for RR with skewness correction, MN weights:\n")
 ratesci_out4$estimates[, 1:3]
 
 
@@ -290,12 +308,31 @@ ratesci_out4$estimates[, 1:3]
 
 # Odds Ratio
 
-Perhaps more rarely required, a stratified CI may also be produced for an odds ratio contrast. The only R package available for the stratified MN interval in this case is {ratesci}. Here, the SCAS method incorporates two separate corrections to the MN formula: one for a skewness correction, and another correction for bias, as described in Laud2018. 
+Perhaps more rarely required, a stratified CI may also be produced for an odds ratio contrast. The only R package available for the stratified MN interval in this case is {ratesci}. Here, the SCAS method incorporates two separate corrections to the MN formula: one for a skewness correction, and another correction for bias, as described in [@Laud2018].
 
 It is important to note that for OR, the use of simplified MH weights does not give equivalent results that would match with the CMH test for association. Instead, either MN or INV weighting is recommended.
 
 ```{r}
-ratesci_out5 <- ratesci::scoreci(
+
+ratesci_out5mh <- ratesci::scoreci(
+  x1 = indat$x1,  #n events in trt 1 (Active)
+  n1 = indat$n1,  #n subjects in trt 1 (Active)
+  x2 = indat$x2,  #n events in trt 2 (comparator/placebo)
+  n2 = indat$n2,  #n subjects in trt2 (comparator/placebo)
+  distrib = "bin",  #binomial distribution
+  contrast = "OR",  #odds ratio
+  level = 0.95, # 95% CI
+  skew = FALSE, # disable skewness to get MN method
+  orbias = FALSE, # disable additional OR bias correction to get MN method
+  stratified = TRUE, #combine strata
+  weighting = "MH", #MH weights
+  warn = FALSE
+)
+
+cat("MN method for OR, Mantel-Haenszel weights:\n")
+ratesci_out5mh$estimates[, 1:3]
+
+ratesci_out5mn <- ratesci::scoreci(
     x1 = indat$x1,  #n events in trt 1 (Active)
     n1 = indat$n1,  #n subjects in trt 1 (Active)
     x2 = indat$x2,  #n events in trt 2 (comparator/placebo)
@@ -310,24 +347,8 @@ ratesci_out5 <- ratesci::scoreci(
     warn = FALSE
   )
 
-ratesci_out5$estimates[, 1:3]
-
-ratesci_out5mh <- ratesci::scoreci(
-    x1 = indat$x1,  #n events in trt 1 (Active)
-    n1 = indat$n1,  #n subjects in trt 1 (Active)
-    x2 = indat$x2,  #n events in trt 2 (comparator/placebo)
-    n2 = indat$n2,  #n subjects in trt2 (comparator/placebo)
-    distrib = "bin",  #binomial distribution
-    contrast = "OR",  #odds ratio
-    level = 0.95, # 95% CI
-    skew = FALSE, # disable skewness to get MN method
-    orbias = FALSE, # disable additional OR bias correction to get MN method
-    stratified = TRUE, #combine strata
-    weighting = "MH", #MH weights
-    warn = FALSE
-  )
-
-ratesci_out5mh$estimates[, 1:3]
+cat("\nMN method for OR, MN weights:\n")
+ratesci_out5mn$estimates[, 1:3]
 
 ratesci_out5iv <- ratesci::scoreci(
     x1 = indat$x1,  #n events in trt 1 (Active)
@@ -340,10 +361,11 @@ ratesci_out5iv <- ratesci::scoreci(
     skew = FALSE, # disable skewness to get MN method
     orbias = FALSE, # disable additional OR bias correction to get MN method
     stratified = TRUE, #combine strata
-    weighting = "INV", #MN weights
+    weighting = "INV", #INV weights
     warn = FALSE
   )
 
+cat("\nMN method for OR, inverse variance weights:\n")
 ratesci_out5iv$estimates[, 1:3]
 
 ratesci_out6 <- ratesci::scoreci(
@@ -361,5 +383,6 @@ ratesci_out6 <- ratesci::scoreci(
     warn = FALSE
   )
 
+cat("\nSCAS method including skewness and bias correction for OR:\n")
 ratesci_out6$estimates[, 1:3]
 ```
