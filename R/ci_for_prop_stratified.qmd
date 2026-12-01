@@ -263,7 +263,7 @@ cicalc_out2
 
 ## Stratum heterogeneity
 
-It can be important to check that the treatment effect is consistent across strata, to ensure that the results are interpretable as a 'common treatment effect'. This may be checked informally - for example by plotting per-stratum estimates and CIs in a forest plot - or formally by conducting a test for heterogeneity (or treatment-by-stratum interaction). `ratesci::scoreci()` includes output for such a test in the `$Qtest` element of the output, using methodology as described in [@Laud2017], which quantifies the heterogeneity within the score test framework.
+It can be important to check that the treatment effect is consistent across strata, to ensure that interpreting results as a 'common treatment effect' is valid. This may be checked informally - for example by plotting per-stratum estimates and CIs in a forest plot - or formally by conducting a test for heterogeneity (or treatment-by-stratum interaction). `ratesci::scoreci()` includes output for such a test in the `$Qtest` element of the output, using methodology which quantifies the heterogeneity within the score test framework[@laud2017].
 
 It is worth noting that the treatment effect can often be consistent across strata for one contrast parameter but not for another. For example, with 3 strata where the comparator response is 0.05, 0.1 and 0.2, a consistent treatment effect of RD = 0.1 would produce experimental group responses of 0.15, 0.2 and 0.3. The corresponding per-stratum treatment effects on the RR scale would be 3, 2 and 1.5.
 
@@ -320,11 +320,13 @@ ratesci_out4$estimates[, 1:3]
 
 # Odds Ratio
 
-Perhaps more rarely required, a stratified CI may also be produced for an odds ratio contrast. The only R package available for the stratified MN interval in this case is {ratesci}. Here, the SCAS method incorporates two separate corrections to the MN formula: one for a skewness correction, and another correction for bias[@laud2018].
+Perhaps more rarely required, a stratified CI may also be produced for an odds ratio contrast. The only R package available for the stratified MN interval in this case is {ratesci}.
 
-It is important to note that for OR, the use of simplified MH weights does not give equivalent results that would match with the CMH test for association. Instead, either MN or INV^\#^ weighting is recommended.
+The SCAS CI for OR incorporates two separate corrections to the MN formula: one for a skewness correction, and another correction for bias in the score function[@laud2018]. The {sasLM} package `ORmn()` function includes the bias correction, so technically does not give the MN method. (Note the `ORmn1()` function for a single-stratum analysis omits this correction.)
 
-\[^\#^INV weights are based on the inverse variance derived from the constrained MLEs of p1 and p2 for each selected value of delta - this option is implemented in `ratesci::scoreci(..., weighting = "INV")`. Some packages (such as `sasLM::ORinv()`) instead use the inverse variance derived from the crude stratum point estimates of p1 and p2, leading to discrepancies in results. Furthermore, `sasLM::ORmn()` claims to apply MN weights, but the output does not match with `ratesci::scoreci(..., weighting = "MN")`. Errors in the `sasLM` source code have been noted[@laud2025] - the package maintainers have addressed the issues raised for `RDmn()` and `RRmn()`, but inconsistencies remain for `ORmn()`.\]
+It is important to note that for OR, the use of simplified MH weights does not give equivalent results that would match with the CMH test for association. Instead, either MN or INV^\#^ weighting is recommended. The computation of MN weights is simpler for the OR case than for RD and RR, having no iterative element.
+
+\[^\#^INV weights are based on the inverse variance of the score function S(𝜃), derived from the constrained MLEs of p1 and p2 for each selected value of 𝜃 - this option is implemented in `ratesci::scoreci(..., weighting = "INV")`. This approach appears to be essentially equivalent to the MN weights. Some packages (such as `sasLM::ORinv()`) instead use the inverse variance derived from the crude stratum point estimates of p1 and p2, leading to discrepancies in results.\]
 
 ```{r}
 
@@ -338,7 +340,7 @@ ratesci_out5mh <- ratesci::scoreci(
   contrast = "OR",  #odds ratio
   level = 0.95, # 95% CI
   skew = FALSE, # disable skewness to get MN method
-  orbias = FALSE, # disable additional OR bias correction to get MN method
+  or_bias = FALSE, # disable additional OR bias correction to get MN method
   stratified = TRUE, #combine strata
   weighting = "MH", #MH weights
   warn = FALSE
@@ -354,7 +356,7 @@ ratesci_out5mn <- ratesci::scoreci(
     contrast = "OR",  #odds ratio
     level = 0.95, # 95% CI
     skew = FALSE, # disable skewness to get MN method
-    orbias = FALSE, # disable additional OR bias correction to get MN method
+    or_bias = FALSE, # disable additional OR bias correction to get MN method
     stratified = TRUE, #combine strata
     weighting = "MN", #MN weights
     warn = FALSE
@@ -370,11 +372,30 @@ ratesci_out5iv <- ratesci::scoreci(
     contrast = "OR",  #odds ratio
     level = 0.95, # 95% CI
     skew = FALSE, # disable skewness to get MN method
-    orbias = FALSE, # disable additional OR bias correction to get MN method
+    or_bias = FALSE, # disable additional OR bias correction to get MN method
     stratified = TRUE, #combine strata
     weighting = "INV", #INV weights
     warn = FALSE
   )
+
+# MN method for OR, from sasLM:
+saslm_or <- sasLM::ORmn(indat2)
+
+# MN method for OR, bias corrected without skewness correction:
+ratesci_out5bc <- ratesci::scoreci(
+  x1 = indat$x1,  #n events in trt 1 (Active)
+  n1 = indat$n1,  #n subjects in trt 1 (Active)
+  x2 = indat$x2,  #n events in trt 2 (comparator/placebo)
+  n2 = indat$n2,  #n subjects in trt2 (comparator/placebo)
+  distrib = "bin",  #binomial distribution
+  contrast = "OR",  #odds ratio
+  level = 0.95, # 95% CI
+  skew = FALSE, # disable skewness correction
+  or_bias = TRUE, # include OR bias correction
+  stratified = TRUE, #combine strata
+  weighting = "MN", #MN weights
+  warn = FALSE
+)
 
 # SCAS method including skewness and bias correction for OR:
 ratesci_out6 <- ratesci::scoreci(
@@ -386,7 +407,7 @@ ratesci_out6 <- ratesci::scoreci(
     contrast = "OR",  #odds ratio
     level = 0.95, # 95% CI
     skew = TRUE, # include skewness correction
-    orbias = TRUE, # include OR bias correction
+    or_bias = TRUE, # include OR bias correction
     stratified = TRUE, #combine strata
     weighting = "MN", #MN weights
     warn = FALSE
@@ -398,9 +419,14 @@ ratesci_out5mh$estimates[, 1:3]
 # MN method for OR, MN weights:
 ratesci_out5mn$estimates[, 1:3]
 
-# MN method for OR, inverse variance weights:
+# MN method for OR, inverse variance ('INV') weights:
 ratesci_out5iv$estimates[, 1:3]
 
-# SCAS method including skewness and bias correction for OR:
+# bias-corrected MN method for OR, from sasLM:
+saslm_or$Common[c(4,3,5)]
+# bias-corrected MN method for OR, from ratesci:
+ratesci_out5bc$estimates[, 1:3]
+
+# SCAS method including skewness and bias corrections for OR:
 ratesci_out6$estimates[, 1:3]
 ```
