@@ -10,11 +10,13 @@ As documented [here](https://communities.sas.com/t5/SASware-Ballot-Ideas/Confide
 
 The stratified Miettinen-Nurminen 1985 asymptotic score method from [@miettinen1985] is of particular interest, because it is often recommended and used by regulatory authorities for clinical trial submissions. It is particularly relevant for non-inferiority trials, where the confidence limits correspond to hypothesis tests with the variance estimated under the (non-zero) null hypothesis. A modification of the stratified score approach is provided by the Skewness-Corrected Asymptotic Score (SCAS) method in [@laud2017], for potential improvement in type 1 error rates achieved by such one-sided tests, especially for ratio contrasts or designs with uneven treatment allocation.
 
-Note that Miettinen & Nurminen defined methods for estimating relative risk (RR) and odds ratio (OR), as well as for the risk difference (RD). Also note that there are variations of the Miettinen-Nurminen method, depending on the weights used: the original version as published in the 1985 paper uses an iterative weighting scheme. An alternative simpler version using Mantel-Haenszel weighting is often employed instead for RD, having been found to produce similar results in a 2008 ASA paper[@lu2008].
+Note that Miettinen & Nurminen defined methods for estimating relative risk (RR) and odds ratio (OR), as well as for the risk difference (RD). Also note that there are variations of the Miettinen-Nurminen method, depending on the weights used: the original version as published in the 1985 paper uses an iterative weighting scheme. An alternative version using Mantel-Haenszel weighting is often employed instead for RD, being a simplified 'first approximation' to the MN weights, and having been found to produce similar results in a 2008 ASA paper[@lu2008].
 
 `SAS PROC FREQ` in the Base SAS platform (up to v9.4) does not produce a stratified MN confidence interval. The default output includes CIs using the Mantel-Haenszel (Approximate Normal) and Summary Score methods. Stratified MN CIs have more recently been added to `PROC FREQ` within the SAS Viya platform, but only for the RD contrast. The only other known way to have SAS produce these CIs is to use publicly available SAS macros. The `%scoreci` macro is the only option if a stratified MN interval is required for an estimated RR or OR, and the same macro can also handle analysis of exposure-adjusted incidence rates, such as might be applied to adverse event data from clinical trials.
 
-Alternative methods for stratified CIs include the Stratified Newcome and Klingenberg methods.
+Alternative methods for stratified CIs include the Stratified Newcome[@yan2010] and Klingenberg[@klingenberg2014] methods.
+
+Caution is required in the unlikely event that there are no responders at all (or all responders) in both groups across all strata. `PROC FREQ` (as of v9.4) does not output any confidence intervals in this case, when valid CIs can (and should) be reported for the RD contrast. A less unlikely scenario is an observation of no responders in a single stratum. Such cases are correctly included in the stratified calculations, but `PROC FREQ` fails to produce a CI in the per-stratum outputs.
 
 # Data used
 
@@ -149,6 +151,8 @@ proc freq data = adcibc2;
 run; 
 ```
 
+*\[Output screenshot to be added?\]*
+
 `commonriskdiff(CL=MN)` applies the iterative weighting scheme as defined in the Miettinen-Nurminen 1985 paper. An alternative simpler Mantel-Haenszel weighting is often used instead, having been found to produce similar results in a 2008 ASA paper[@lu2008], and that version is obtained with `CL=MNMH`.
 
 # Alternative methods in Base SAS v9.4 PROC FREQ
@@ -161,17 +165,21 @@ proc freq data = adcibc2;
 run;
 ```
 
+*\[Output screenshot to be added\]*
+
 In the current version (SAS v9.4, SAS/STAT 15.4), `PROC FREQ` provides a `commonriskdiff(CL=xxx)` option giving a number of alternative methods for calculating CIs for common risk difference from stratified 2x2xK tables, including:
 
 - Mantel-Haenszel with Sato variance estimate `(CL=MH)`
 
 - Minimum Risk (Mehrotra and Railkar) method `(CL=MR)`
 
-- The Summary Score (Agresti) method `(CL=score)`, starts with the per-stratum MN CLs, and combines their midpoints (rather than the point estimates), together with pseudo-variance estimates derived from the interval widths, to produce a pooled inverse-variance estimate of the common RD and its CI.
+- The Summary Score method `(CL=score)`, starts with the per-stratum MN CLs, and combines their midpoints (rather than the point estimates), together with pseudo-variance estimates derived from the interval widths, to produce a pooled inverse-variance estimate of the common RD and its CI.
 
 - Stratified Newcombe confidence intervals `(CL=newcombe)` using the method by Yan and Su (2010). These are constructed from stratified Wilson CIs for the common (overall) row proportions.
 
 See [SAS Help](https://documentation.sas.com/doc/en/pgmsascdc/9.4_3.5/statug/statug_freq_details63.htm) for more details.
+
+*\[Output screenshots below to be replaced with results using example dataset above\]*
 
 ``` sas
 proc freq data = adcibc (where=(trtpn ne 54 and agegr1 ne ">80")); 
