@@ -10,83 +10,84 @@ As documented [here](https://communities.sas.com/t5/SASware-Ballot-Ideas/Confide
 
 The stratified Miettinen-Nurminen 1985 asymptotic score method from [@miettinen1985] is of particular interest, because it is often recommended and used by regulatory authorities for clinical trial submissions. A modification of the stratified score approach is provided by the Skewness-Corrected Asymptotic Score (SCAS) method in [@laud2017], for potential improvement in type 1 error rates achieved by such one-sided tests, especially for ratio contrasts or designs with uneven treatment allocation.
 
-See the corresponding SAS and R pages for further background information.
+See the corresponding [SAS](https://psiaims.github.io/CAMIS/SAS/ci_for_prop_stratified.html) and [R](https://psiaims.github.io/CAMIS/R/ci_for_prop_stratified.html) pages for further background information.
 
 # Packages
 
 There are four identified R packages that can generate a stratified MN confidence interval:
 
-- [{ratesci}](petelaud/ratesci:%20Confidence%20intervals%20and%20tests%20for%20comparison%20of%20rates)
-- [{cicalc}](Stratified%20Miettinen-Nurminen%20Confidence%20Interval%20for%20Difference%20in%20Proportions%20—%20ci_prop_diff_mn_strata%20•%20cicalc)
-- {sasLM}
-- {metalite.ae}
+- [{](petelaud/ratesci:%20Confidence%20intervals%20and%20tests%20for%20comparison%20of%20rates)[ratesci](https://CRAN.R-project.org/package=ratesci)[}](petelaud/ratesci:%20Confidence%20intervals%20and%20tests%20for%20comparison%20of%20rates)
+- [{](Stratified%20Miettinen-Nurminen%20Confidence%20Interval%20for%20Difference%20in%20Proportions%20—%20ci_prop_diff_mn_strata%20•%20cicalc)[cicalc](https://CRAN.R-project.org/package=cicalc)[}](Stratified%20Miettinen-Nurminen%20Confidence%20Interval%20for%20Difference%20in%20Proportions%20—%20ci_prop_diff_mn_strata%20•%20cicalc)
+- {[sasLM](https://CRAN.R-project.org/package=sasLM)}
+- {[metalite.ae](https://CRAN.R-project.org/package=metalite.ae)}
 
 There are two available macros to use in SAS. On the SAS Viya platform, the stratified MN CI for RD is also given by SAS PROC FREQ option `commonriskdiff(CL=MN)`.
 
-- [%scoreci](https://psiaims.github.io/CAMIS/SAS/Score%20confidence%20intervals%20and%20tests%20for%20a%20single%20binomial%20or%20Poisson%20rate,%20or%20for%20comparisons%20of%20independent%20rates,%20with%20or%20without%20stratification.%20%E2%80%94%20scoreci%20%E2%80%A2%20ratesci)
+- [%scoreci](https://github.com/petelaud/ratesci-sas/blob/main/scoreci.sas)
 
 - [%mn_cmh](https://pharmasug.org/proceedings/2025/SA/PharmaSUG-2025-SA-198.pdf)
 
-See the individual R and SAS pages for guidance on using each macro/function, and example code with output. Note that SAS `PROC FREQ` on the Base SAS v9.4 platform should not be used for stratified Miettinen-Nurminen 1985 method, as it's actually performing an unstratified approach.
+See the individual [R](https://psiaims.github.io/CAMIS/R/ci_for_prop_stratified.html) and [SAS](https://psiaims.github.io/CAMIS/SAS/ci_for_prop_stratified.html) pages for guidance on using each macro/function, and example code with output. Note that SAS `PROC FREQ` on the Base SAS v9.4 platform can not be used for the stratified Miettinen-Nurminen 1985 method, as the 'Summary Score' interval employs a different method based on a combination of per-stratum MN intervals, rather than applying stratification within the score function.
 
 Generally, the various packages agreed, where possible depending on the options available for contrast parameter and weighting scheme. There are small numeric differences between the two SAS macros, due to the `%mn_cmh` macro occasionally producing inconsistent results (switching the two groups does not give a correctly reversed interval).
 
 {cicalc} in R vs `%scoreci` SAS macro reached agreement in the examples tested.
 
-The `ratesci` R package and `%scoreci` SAS macro were developed by the same person, and checks between the two (and vs metalite.ae) are built in to the `%scoreci` validation code at <https://github.com/petelaud/ratesci-sas/blob/main/tests/v_scoreci3.R>
+The {ratesci} R package and `%scoreci` SAS macro were developed by the same person, and the `%scoreci` validation code at [https://github.com/petelaud/ratesci-sas/blob/main/tests/v_scoreci3.R](#0) checks between the two (and against other sources), based on 1,000 randomly generated test datasets.
 
 # Proportion Difference
 
 The table below provides an overview of findings from R & SAS, for calculation of CIs for stratified RD with the MN method and selected alternatives.
 
-+-------------------------+------------------------------------------+-----------------------------------------+--------------------------+------------------------------------------------+
-| Method                  | Supported in R                           | Supported in SAS PROC FREQ              | Supported with SAS macro | Results Match                                  |
-+=========================+==========================================+=========================================+==========================+================================================+
-| **MN (MN weights)**     | Yes {ratesci} `scoreci()`                | SAS Viya only `commonriskdiff(CL=MN)`   | No                       |                                                |
-|                         |                                          |                                         |                          |                                                |
-|                         | Yes {sasLM} `RDmn()`                     |                                         |                          |                                                |
-+-------------------------+------------------------------------------+-----------------------------------------+--------------------------+------------------------------------------------+
-| **MN (MH weights)**     | Yes {ratesci} `scoreci()`                | SAS Viya only `commonriskdiff(CL=MNMH)` | Yes: `%scoreci`          | `%mn_cmh` can give inconsistent results.       |
-|                         |                                          |                                         |                          |                                                |
-|                         | Yes {cicalc} `ci_prop_diff_mn_strata()`  |                                         | Yes: `%mn_cmh`           |                                                |
-+-------------------------+------------------------------------------+-----------------------------------------+--------------------------+------------------------------------------------+
-| **MN (other weights)**  | Yes {ratesci} `scoreci()`                | No                                      | Yes: `%scoreci`          |                                                |
-+-------------------------+------------------------------------------+-----------------------------------------+--------------------------+------------------------------------------------+
-| **SCAS (any weights)**  | Yes {ratesci}                            | No                                      | Yes: `%scoreci`          |                                                |
-+-------------------------+------------------------------------------+-----------------------------------------+--------------------------+------------------------------------------------+
-| **Summary Score**       | Yes {cicalc}                             | Yes `commonriskdiff(CL=score)`          | No                       |                                                |
-+-------------------------+------------------------------------------+-----------------------------------------+--------------------------+------------------------------------------------+
-| **Stratified Newcombe** | Yes {cicalc}                             | Yes `commonriskdiff(CL=newcombe)`       | No                       | \[TBC which cicalc weight option matches SAS\] |
-+-------------------------+------------------------------------------+-----------------------------------------+--------------------------+------------------------------------------------+
++-------------------------+--------------------------------------------------------------------+-----------------------------------------+-------------------------------------------+-------------------------------------------------+
+| Method                  | Supported in R                                                     | Supported in SAS PROC FREQ              | Supported with SAS macro                  | Results Match                                   |
++=========================+====================================================================+=========================================+===========================================+=================================================+
+| **MN (MN weights)**     | Yes {ratesci} `scoreci()`                                          | SAS Viya only `commonriskdiff(CL=MN)`   | Yes: `%scoreci` (≥v0.3.0) with `weight=4` | Yes                                             |
+|                         |                                                                    |                                         |                                           |                                                 |
+|                         | Yes {sasLM} `RDmn()`                                               |                                         |                                           |                                                 |
++-------------------------+--------------------------------------------------------------------+-----------------------------------------+-------------------------------------------+-------------------------------------------------+
+| **MN (MH weights)**     | Yes {ratesci} `scoreci()`                                          | SAS Viya only `commonriskdiff(CL=MNMH)` | Yes: `%scoreci` with `weight=1`           | `%mn_cmh` can give inconsistent results.        |
+|                         |                                                                    |                                         |                                           |                                                 |
+|                         | Yes {cicalc} `ci_prop_diff_mn_strata()`                            |                                         | Yes: `%mn_cmh`                            |                                                 |
++-------------------------+--------------------------------------------------------------------+-----------------------------------------+-------------------------------------------+-------------------------------------------------+
+| **MN (other weights)**  | Yes {ratesci} `scoreci()`                                          | No                                      | Yes: `%scoreci`                           | Yes                                             |
++-------------------------+--------------------------------------------------------------------+-----------------------------------------+-------------------------------------------+-------------------------------------------------+
+| **SCAS (any weights)**  | Yes {ratesci} `scoreci()`                                          | No                                      | Yes: `%scoreci`                           | Yes                                             |
++-------------------------+--------------------------------------------------------------------+-----------------------------------------+-------------------------------------------+-------------------------------------------------+
+| **Summary Score**       | Yes {cicalc} `ci_prop_diff_mn_strata(..., method="summary score")` | Yes `commonriskdiff(CL=score)`          | No                                        | Yes                                             |
++-------------------------+--------------------------------------------------------------------+-----------------------------------------+-------------------------------------------+-------------------------------------------------+
+| **Stratified Newcombe** | Yes {cicalc}\                                                      | Yes `commonriskdiff(CL=newcombe)`       | No                                        | Yes with the non-default `weights_method="cmh"` |
+|                         | `ci_prop_diff_nc_strata()`                                         |                                         |                                           |                                                 |
++-------------------------+--------------------------------------------------------------------+-----------------------------------------+-------------------------------------------+-------------------------------------------------+
 
 # Relative Risk
 
 The table below provides an overview of findings from R & SAS, for calculation of CIs for stratified RR with the MN method and selected alternatives.
 
-+------------------------------+----------------------------+----------------------------+--------------------------+--------------------------+
-| Method                       | Supported in R             | Supported in SAS PROC FREQ | Supported with SAS macro | Results Match            |
-+==============================+============================+============================+==========================+==========================+
-| **MN (MN weights)**          | Yes {ratesci} `scoreci()`  | No                         | No                       |                          |
-|                              |                            |                            |                          |                          |
-|                              | Yes {sasLM} `RRmn()`       |                            |                          |                          |
-+------------------------------+----------------------------+----------------------------+--------------------------+--------------------------+
-| **MN (MH or other weights)** | Yes {ratesci} `scoreci()`  | No                         | Yes: `%scoreci`          | MH weights similar to MN |
-+------------------------------+----------------------------+----------------------------+--------------------------+--------------------------+
-| **SCAS**                     | Yes {ratesci} `scoreci()`  | No                         | Yes: `%scoreci`          |                          |
-+------------------------------+----------------------------+----------------------------+--------------------------+--------------------------+
++------------------------------+---------------------------+----------------------------+-------------------------------------------+---------------+
+| Method                       | Supported in R            | Supported in SAS PROC FREQ | Supported with SAS macro                  | Results Match |
++==============================+===========================+============================+===========================================+===============+
+| **MN (MN weights)**          | Yes {ratesci} `scoreci()` | No                         | Yes: `%scoreci` (≥v0.3.0) with `weight=4` | Yes           |
+|                              |                           |                            |                                           |               |
+|                              | Yes {sasLM} `RRmn()`      |                            |                                           |               |
++------------------------------+---------------------------+----------------------------+-------------------------------------------+---------------+
+| **MN (MH or other weights)** | Yes {ratesci} `scoreci()` | No                         | Yes: `%scoreci`                           | Yes           |
++------------------------------+---------------------------+----------------------------+-------------------------------------------+---------------+
+| **SCAS (any weights)**       | Yes {ratesci} `scoreci()` | No                         | Yes: `%scoreci`                           | Yes           |
++------------------------------+---------------------------+----------------------------+-------------------------------------------+---------------+
 
 # Odds Ratio
 
 The table below provides an overview of findings from R & SAS, for calculation of CIs for stratified OR with the MN method and selected alternatives.
 
-+------------------------------+----------------------------+----------------------------+--------------------------+--------------------------------------------+
-| Method                       | Supported in R             | Supported in SAS PROC FREQ | Supported with SAS macro | Results Match                              |
-+==============================+============================+============================+==========================+============================================+
-| **MN (MN weights)**          | Yes {ratesci} `scoreci()`  | No                         | No                       | No: `sasLM::ORmn` includes bias correction |
-|                              |                            |                            |                          |                                            |
-|                              | Yes {sasLM} `ORmn()`       |                            |                          |                                            |
-+------------------------------+----------------------------+----------------------------+--------------------------+--------------------------------------------+
-| **MN (MH or other weights)** | Yes {ratesci} `scoreci()`  | No                         | Yes: `%scoreci`          |                                            |
-+------------------------------+----------------------------+----------------------------+--------------------------+--------------------------------------------+
-| **SCAS**                     | Yes {ratesci} `scoreci()`  | No                         | Yes: `%scoreci`          |                                            |
-+------------------------------+----------------------------+----------------------------+--------------------------+--------------------------------------------+
++------------------------------+---------------------------+----------------------------+-------------------------------------------+--------------------------------------------------------------+
+| Method                       | Supported in R            | Supported in SAS PROC FREQ | Supported with SAS macro                  | Results Match                                                |
++==============================+===========================+============================+===========================================+==============================================================+
+| **MN (MN weights)**          | Yes {ratesci} `scoreci()` | No                         | Yes: `%scoreci` (≥v0.3.0) with `weight=4` | `sasLM::ORmn` is not the MN method: includes bias correction |
+|                              |                           |                            |                                           |                                                              |
+|                              | Yes {sasLM} `ORmn()`      |                            |                                           |                                                              |
++------------------------------+---------------------------+----------------------------+-------------------------------------------+--------------------------------------------------------------+
+| **MN (MH or other weights)** | Yes {ratesci} `scoreci()` | No                         | Yes: `%scoreci`                           | Yes                                                          |
++------------------------------+---------------------------+----------------------------+-------------------------------------------+--------------------------------------------------------------+
+| **SCAS (any weights)**       | Yes {ratesci} `scoreci()` | No                         | Yes: `%scoreci`                           | Yes                                                          |
++------------------------------+---------------------------+----------------------------+-------------------------------------------+--------------------------------------------------------------+
