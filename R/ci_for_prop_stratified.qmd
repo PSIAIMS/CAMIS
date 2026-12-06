@@ -10,9 +10,11 @@ As documented [here](https://communities.sas.com/t5/SASware-Ballot-Ideas/Confide
 
 The stratified Miettinen-Nurminen[@miettinen1985] 1985 asymptotic score method is of particular interest, because it is often recommended and used by regulatory authorities for clinical trial submissions. It is particularly relevant for non-inferiority trials, where the confidence limits correspond to hypothesis tests with the variance estimated under the (non-zero) null hypothesis. A modification of the stratified score approach is provided by the Skewness-Corrected Asymptotic Score (SCAS) method[@laud2017], for potential improvement in type 1 error rates achieved by such one-sided tests, especially for ratio contrasts or designs with uneven treatment allocation.
 
-Note that Miettinen & Nurminen defined methods for estimating relative risk (RR) and odds ratio (OR), as well as for the risk difference (RD). Also note that there are variations of the Miettinen-Nurminen method, depending on the weights used: the original version as published in the 1985 paper uses an iterative weighting scheme. An alternative simpler version using Mantel-Haenszel weighting is often employed instead for RD, having been found to produce similar results in a 2008 ASA paper[@lu2008].
+Note that Miettinen & Nurminen defined methods for estimating relative risk (RR) and odds ratio (OR), as well as for the risk difference (RD). Also note that there are variations of the Miettinen-Nurminen method, depending on the weights used: the original version as published in the 1985 paper uses an iterative weighting scheme ('MN weights'). An alternative simpler version using Mantel-Haenszel ('MH') weighting is often employed instead for RD, having been found to produce similar results in a 2008 ASA paper[@lu2008].
 
-Use of either of these weighting schemes for RD and RR has been shown to be consistent with the efficient score and the CMH test for association[@tang2020]. For the same consistency in analysis of stratified OR, it is necessary to use INV weights instead of MH.
+Use of either of these weighting schemes for RD and RR has been shown to be consistent with the efficient score and the CMH test for association[@tang2020]. For the same consistency in analysis of stratified OR, it is necessary to use MN or INV weights instead of MH.
+
+In some settings, it may be desirable to apply customised weights per stratum, for example if analysing survey data with adjustment for population sampling fractions.
 
 Alternative methods for stratified CIs include the Approximate Normal (Mantel-Haenszel with Sato variance estimate), Summary Score, Stratified Newcome[@yan2010], and Klingenberg[@klingenberg2014] methods.
 
@@ -195,7 +197,7 @@ if(FALSE) {
   )
  
   # Stratified Newcombe method matching SAS output with commonriskdiff(CL=Newcombe)
-  # Note the CI is flipped 
+  # Note the CI is reversed 
   cicalc::ci_prop_diff_nc_strata(
     x = respn,
     by = trtn,
@@ -204,6 +206,16 @@ if(FALSE) {
     conf.level = 0.95,
     data = adcibc
   )
+  
+  cicalc::ci_prop_diff_nc_strata(
+    x = respn,
+    by = trtn,
+    strata = agegrp,
+    weights_method = "wilson",
+    conf.level = 0.95,
+    data = adcibc
+  )
+  
 }
 ```
 
@@ -266,7 +278,7 @@ It can be important to check that the treatment effect is consistent across stra
 
 It is worth noting that the treatment effect can often be consistent across strata for one contrast parameter but not for another. For example, with 3 strata where the comparator response proportion is 0.05, 0.1 and 0.2, a consistent treatment effect of RD = 0.1 would produce experimental group responses of 0.15, 0.2 and 0.3. The corresponding per-stratum treatment effects on the RR scale would be 3, 2 and 1.5.
 
-An alternative to relying on an assumption of a fixed treatment effect across strata is to build any variability in stratum estimates into the confidence interval using a 'random effects' type approach. This is available using the t-Distribution Asymptotic Score (TDAS) method[@laud2017] given by `ratesci::tdasci()`, which is the score test equivalent of a Hartung-Knapp-Sidik-Jonkman method.
+An alternative to relying on an assumption of a fixed treatment effect across strata is to build any variability in stratum estimates into the confidence interval using a 'random effects' type approach. This is available using the t-Distribution Asymptotic Score (TDAS) method[@laud2017] given by the `random = TRUE` option, which is the score test equivalent of a Hartung-Knapp-Sidik-Jonkman method.
 
 # Relative Risk
 
