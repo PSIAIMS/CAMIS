@@ -50,12 +50,12 @@ run;
 
 There are two available macros to use in SAS for the stratified MN method:
 
-- [%scoreci](https://github.com/petelaud/ratesci-sas) - for stratified RD, RR and OR, with options for MH, INV or user-specified weighting.
+- [%scoreci](https://github.com/petelaud/ratesci-sas) - for stratified RD, RR and OR, with options for MN, MH, INV or user-specified weighting.
 - [%mn_cmh](https://pharmasug.org/proceedings/2025/SA/PharmaSUG-2025-SA-198.pdf) - stratified RD only, with MH weighting.
 
 Both macros output the p-value for the CMH test for association along with the confidence interval. The `%scoreci` macro also produces a 1-sided hypothesis test against a user-specified null hypothesis value from the same score statistic (with or without skewness correction), for non-inferiority analysis (similar to the Farrington-Manning test for unstratified designs), and a homogeneity test. `%scoreci` employs a more efficient root-finding procedure, so is able to generate results at greater precision with much faster computation times.
 
-Note that both of these macros employ a simplified version of the Miettinen & Nurminen method, by replacing their proposed iterative weights with the simpler MH weights, as recommended by Lu[@lu2008].
+Note that `%mn_cmh` employs a simplified version of the Miettinen & Nurminen method, by replacing their proposed iterative weights with the simpler MH weights, as recommended by Lu[@lu2008]. `%scoreci` offers both weighting methods, and others.
 
 # Code used
 
@@ -94,12 +94,13 @@ run;
          LEVEL = 0.95,
          STRATIFY = TRUE,
          OUTPUT = TRUE,
-         WEIGHT = 1);
+         WEIGHT = 4);
+*** Note the WEIGHT=4 option for MN weights was added in v0.3.0 (Dec 2026) and is now the default setting for all contrasts;
 ```
 
 *\[Output screenshot to be added\]*
 
-There are occasional numerical differences between the results from the two macros. The PharmaSUG paper supporting the `%mn_cmh` macro claims they are based on "different methodological sources", but the underlying methodology appears to be identical. Discrepancies occur due to rare instances when `%mn_cmh` fails to calculate a stratum's contribution to the z-score. This happens for example when the observed proportions in a stratum are `3/8` and `5/8`. The following code produces a 95% CI of `(-0.324, 0.149)`, but if `x1` and `x2` are transposed the result is `(-0.190, 0.286)`. Hence the `%mn_cmh` macro cannot be relied upon to give consistent results.
+There are occasional numerical differences between the results from the two macros (when using `WEIGHT=1` for consistency with the MH weights used in `%mn_cmh`). The PharmaSUG paper supporting the `%mn_cmh` macro claims they are based on "different methodological sources", but the underlying methodology appears to be identical. Discrepancies occur due to rare instances when `%mn_cmh` fails to calculate a stratum's contribution to the z-score. This happens for example when the observed proportions in a stratum are `3/8` and `5/8`. The following code produces a 95% CI of `(-0.324, 0.149)`, but if `x1` and `x2` are transposed the result is `(-0.190, 0.286)`. Hence the `%mn_cmh` macro cannot be relied upon to give consistent results.
 
 ``` sas
 %strata(stratum=1, n1=8, n2=8, x1=3, x2=5);
@@ -153,9 +154,9 @@ run;
 
 *\[Output screenshot to be added?\]*
 
-`commonriskdiff(CL=MN)` applies the iterative weighting scheme as defined in the Miettinen-Nurminen 1985 paper. An alternative simpler Mantel-Haenszel weighting is often used instead, having been found to produce similar results in a 2008 ASA paper[@lu2008], and that version is obtained with `CL=MNMH`.
+`commonriskdiff(CL=MN)` applies the iterative weighting scheme for RD as defined in the Miettinen-Nurminen 1985 paper. An alternative simpler Mantel-Haenszel weighting is often used instead, having been found to produce similar results in a 2008 ASA paper[@lu2008], and that version is obtained with `CL=MNMH`.
 
-# Alternative methods in Base SAS v9.4 PROC FREQ
+# Alternative CI methods in Base SAS v9.4 PROC FREQ
 
 As mentioned, `PROC FREQ` in Base SAS (up to v9.4) does not produce a stratified MN confidence interval. You may think that such an interval can be obtained using the following code. However, the `CL=MN` sub-option only implements the MN method for the per-stratum estimates, not the common RD estimate. See [SAS](https://support.sas.com/documentation/cdl/en/procstat/67528/HTML/default/viewer.htm#procstat_freq_details63.htm) for more detail of SAS's calculations.
 
@@ -169,13 +170,15 @@ run;
 
 In the current version (SAS v9.4, SAS/STAT 15.4), `PROC FREQ` provides a `commonriskdiff(CL=xxx)` option giving a number of alternative methods for calculating CIs for common risk difference from stratified 2x2xK tables, including:
 
-- Mantel-Haenszel with Sato variance estimate `(CL=MH)`
+- Mantel-Haenszel Approximate Normal method with Sato variance estimate `(CL=MH)`
+
+- Klingenberg adjusted Approximate Normal method `(CL=klingenberg)`
 
 - Minimum Risk (Mehrotra and Railkar) method `(CL=MR)`
 
-- The Summary Score method `(CL=score)`, starts with the per-stratum MN CLs, and combines their midpoints (rather than the point estimates), together with pseudo-variance estimates derived from the interval widths, to produce a pooled inverse-variance estimate of the common RD and its CI.
+- The Summary Score method `(CL=score)`, starts with the per-stratum MN CIs, and combines their midpoints (rather than the point estimates), together with pseudo-variance estimates derived from the interval widths, to produce a pooled inverse-variance estimate of the common RD and its CI.
 
-- Stratified Newcombe confidence intervals `(CL=newcombe)` using the method by Yan and Su (2010). These are constructed from stratified Wilson CIs for the common (overall) row proportions.
+- Stratified Newcombe confidence intervals `(CL=newcombe)` using the method by Yan and Su (2010). These are constructed from a stratified Wilson CI for each of the common (overall) row proportions, p1 and p2, which are then combined using a variant of the Newcombe 'Square-and-add' approach.
 
 See [SAS Help](https://documentation.sas.com/doc/en/pgmsascdc/9.4_3.5/statug/statug_freq_details63.htm) for more details.
 
