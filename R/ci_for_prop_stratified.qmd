@@ -429,3 +429,69 @@ ratesci_out5bc$estimates[, 1:3]
 # SCAS method including skewness and bias corrections for OR:
 ratesci_out6$estimates[, 1:3]
 ```
+
+# Stratified estimate of a single proportion
+
+It is also possible to produce a confidence interval for a single proportion parameter from stratified data. Weights for such analysis could assume that the sample in each stratum is representative, or custom weights can be applied to include adjustments for known population stratum sizes. The confidence interval may assume that there is a common underlying proportion across strata, or it can incorporate stratum variability with a 'random effects' approach. The `ratesci::scoreci()` function produces these analyses with the `contrast = "p"` argument. The CI method used is a stratified version[@laud2017] of the Wilson score method (when `skew = FALSE`) or the skewness-corrected SCAS method (when `skew = TRUE`, default). Stratification is applied within the score function (analogous to the Miettinen-Nurminen formula for stratified risk difference), and the score is adapted for a random effects analysis using a t-distribution modification analogous to the Hartung-Knapp-Sidik-Jonkman method for meta-analysis. A continuity adjustment option is also provided.
+
+Output includes a test for stratum heterogeneity, for assessment of the assumption of a common underlying proportion across strata.
+
+Examples shown use the active treatment group from the `adcibc2` dataset, stratified by age group.
+
+```{r}
+# ratesci stratified score method for single proportion, Mantel-Haenszel (sample size) weights:
+ratesci_out6 <- ratesci::scoreci(
+    contrast = "p",
+    x1 = indat$x1,  #n events in trt 2 (comparator/placebo)
+    n1 = indat$n1,  #n subjects in trt2 (comparator/placebo)
+    distrib = "bin",  #binomial distribution
+    level = 0.95, # 95% CI
+    skew = FALSE, # disable skewness to get Wilson method
+    stratified = TRUE, #combine strata
+    weighting = "MH", #sample size weights
+  )
+ratesci_out6
+
+if(FALSE) {
+# Note: MH weighting gives the same result as crude pooling of data and analysing as a single stratum. But stratified analysis provides the facility to test the assumption of a common value across strata.
+ratesci_out6a <- ratesci::scoreci(
+    contrast = "p",
+    x1 = sum(indat$x1),  #n events in trt 2 (comparator/placebo)
+    n1 = sum(indat$n1),  #n subjects in trt2 (comparator/placebo)
+    distrib = "bin",  #binomial distribution
+    level = 0.95, # 95% CI
+    skew = FALSE, # disable skewness to get MN method
+    stratified = FALSE #combine strata
+  )
+ratesci_out6a
+}
+
+# Arbitrary fixed weights
+ratesci_out6b <- ratesci::scoreci(
+    contrast = "p",
+    x1 = indat$x1,  #n events in trt 2 (comparator/placebo)
+    n1 = indat$n1,  #n subjects in trt2 (comparator/placebo)
+    distrib = "bin",  #binomial distribution
+    level = 0.95, # 95% CI
+    skew = FALSE, # disable skewness to get Wilson method
+    stratified = TRUE, #combine strata
+    wt = c(1,1,1) # Fixed weights
+  )$estimates
+ratesci_out6b
+
+
+```
+
+{cardx} contains a function `proportion_ci_strat_wilson()` which calculates another type of stratified Wilson CI for unequal proportions[@yan2010], with or without continuity adjustment. {cicalc} offers the same calculation in the `ci_prop_wilson_strata()` function. The underlying methodology used here is different from the {ratesci} version - the interval is constructed from CIs that are calculated separately for each stratum, rather than applying stratification within the score function[@laud2017]. The default weights are those described in the publication, which aim to minimise the weighted sum of the squared interval lengths. The function has the facility to specify other weights (such as proportional to stratum size, for example, or adjusted for known population weights).
+
+```{r}
+act <- filter(adcibc, trt == "ACT") 
+
+cardx::proportion_ci_strat_wilson(x = act$respn, strata = act$agegrp) |>
+  as_tibble()
+
+cardx::proportion_ci_strat_wilson(x = act$respn, strata = act$agegrp, weights = c(1/3, 1/3, 1/3)) |>
+  as_tibble()
+
+cicalc::ci_prop_wilson_strata(x = act$respn, strata = act$agegrp)
+```

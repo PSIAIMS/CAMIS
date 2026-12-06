@@ -250,51 +250,6 @@ The output from some of the {cardx} functions (e.g. `proportion_ci_wilson()`) an
 
 # Stratified Score methods
 
-\[To be moved to separate page for stratified analysis?\]
-
-{cardx} also contains a function `proportion_ci_strat_wilson()` which calculates stratified Wilson CIs for unequal proportions[@yan2010], with or without continuity adjustment, using a combination of the CIs from each stratum. The default weights (not clearly documented) are presumably those described in the publication, which aim to minimise the weighted sum of the squared interval lengths. The function has the facility to specify other weights (such as proportional to stratum size, for example, or adjusted for known population weights). Examples shown use the `adcibc2` dataset, stratified by age group.
-
-```{r}
-actstrat <- adcibc2 |>
-  select(TRTP, AVAL, AGEGR1) |>
-  filter(TRTP != "Placebo") |>
-  mutate(
-    respn = if_else(AVAL > 4, 1, 0),
-    agegrp = factor(AGEGR1)
-  ) |>
-  select(respn, agegrp)
-actage <- actstrat$agegrp
-
-table(actage, act2) |>
-  as_tibble()
-
-table(actage) |>
-  as_tibble()
-
-cardx::proportion_ci_strat_wilson(x = act2, strata = actage) |>
-  as_tibble()
-
-cardx::proportion_ci_strat_wilson(x = act2, strata = actage, weights = c(1/3, 1/3, 1/3)) |>
-  as_tibble()
-```
-
-The {ratesci} package can also produce stratified Wilson or SCAS intervals (with or without continuity adjustment), though the underlying methodology is different - this version uses a stratified score function[@laud2017] (analogous to the Miettinen-Nurminen formula for stratified risk difference) instead of constructing the interval from a CI calculated separately for each stratum. For stratified analysis, the `ratesci::scoreci()` function takes inputs in the form of vectors of the numerators and denominators per stratum. By default, weights are proportional to stratum size, but custom weights are also catered for using the `wt` argument. Arbitrary fixed weights are shown here to allow comparison with the {cardx} version.
-
-```{r}
-ratesci::scoreci(x1 = c(4, 21, 11), 
-                 n1 = c(17, 94, 43), 
-                 contrast = 'p', 
-                 skew = FALSE, 
-                 stratified = TRUE)$estimates |>
-  as_tibble()
-
-ratesci::scoreci(x1 = c(4, 21, 11), 
-                 n1 = c(17, 94, 43), 
-                 wt = c(1,1,1), 
-                 contrast = 'p', 
-                 skew = FALSE, 
-                 stratified = TRUE)$estimates |>
-  as_tibble()
-```
+See [this page](https://psiaims.github.io/CAMIS/R/ci_for_prop_stratified.html) for details of methods for estimating a single proportion from stratified datasets.
 
 # References
