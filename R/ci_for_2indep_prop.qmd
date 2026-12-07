@@ -54,7 +54,7 @@ adcibc |>
 
 # Packages
 
-The table below indicates which methods can be produced using each package, for each contrast. Methods are grouped by those that aim to achieve the nominal confidence interval on average, then the 'exact' and continuity adjusted methods that aim to achieve the nominal confidence level as a minimum. {ExactCIdiff} appears to be the only package offering an 'exact' method for RD, but run times can be prohibitively long, and it is not clear which of the SAS 'exact' methods it matches with, if any.
+The table below indicates which methods can be produced using each package, for each contrast. Methods are grouped by those that aim to achieve the nominal confidence interval on average, then the 'exact' and continuity adjusted methods that aim to achieve the nominal confidence level as a minimum. 'Exact' methods for RD are covered [below](#exact-methods): {exact2x2} reproduces the SAS `METHOD=SCORE` and `METHOD=SCORE2` intervals, and {tern} reproduces `METHOD=NOSCORE`. {ExactCIdiff} also offers an 'exact' method for RD, but run times can be prohibitively long.
 
 |   | ratesci | contingencytables | DescTools | cicalc | gsDesign | PropCIs | cardx |
 |----|----|----|----|----|----|----|----|
@@ -230,6 +230,74 @@ ratesci::rdci(
 tab2x2 <- table(indat1$trt, indat1$resp)[, c(2,1)]
 
 contingencytables::the_2x2_table_CIs_difference(n = tab2x2)
+```
+
+## 'Exact' Methods {#exact-methods}
+
+SAS PROC FREQ offers three 'exact' unconditional methods for RD with the `EXACT RISKDIFF` statement (see the [SAS page](../SAS/ci_for_2indep_prop.qmd)): Chan-Zhang (`METHOD=SCORE`, the default), Santner-Snell (`METHOD=NOSCORE`) and Agresti-Min (`METHOD=SCORE2`). Each of them can be reproduced in R:
+
+| SAS option | R function | 95% CI in SAS for this example |
+|----|----|----|
+| `METHOD=SCORE` (Chan-Zhang) | `exact2x2::uncondExact2x2(method = "score")` | (-0.0400, 0.1793) |
+| `METHOD=SCORE2` (Agresti-Min) | `exact2x2::uncondExact2x2(method = "score", tsmethod = "square")` | (-0.0371, 0.1821) |
+| `METHOD=NOSCORE` (Santner-Snell) | `tern::prop_diff_uncond_exact()` | (-0.0620, 0.2159) |
+
+### Example code for {exact2x2}
+
+`uncondExact2x2()` estimates $p_2 - p_1$ for the arguments `x1, n1, x2, n2`, so the placebo group is given first to obtain the difference active minus placebo. With the default `tsmethod = "central"` the interval inverts two one-sided score tests (Chan-Zhang), while `tsmethod = "square"` inverts a single two-sided score test (Agresti-Min). Each call takes about 20 seconds for this example.
+
+```{r}
+# Chan-Zhang, as SAS METHOD=SCORE
+exact2x2::uncondExact2x2(
+  x1 = x[2],
+  n1 = n[2],
+  x2 = x[1],
+  n2 = n[1],
+  method = "score",
+  conf.int = TRUE
+)$conf.int
+
+# Agresti-Min, as SAS METHOD=SCORE2
+exact2x2::uncondExact2x2(
+  x1 = x[2],
+  n1 = n[2],
+  x2 = x[1],
+  n2 = n[1],
+  method = "score",
+  tsmethod = "square",
+  conf.int = TRUE
+)$conf.int
+```
+
+The option `method = "simple"` (based on the unstandardised difference) gives a narrower interval for this example, (-0.0587, 0.2146), so it does not reproduce SAS `METHOD=NOSCORE`; {tern} is used for that below.
+
+### Example code for {tern}
+
+`tern::prop_diff_uncond_exact()` gives the Santner-Snell interval, as SAS `METHOD=NOSCORE`. Versions of {tern} before 0.9.13 could give a narrower interval because tied tables were excluded from the tails (see [tern#1539](https://github.com/pharmaverse/tern/issues/1539)). {tern} is not part of the CAMIS environment, so the code is not run here; with {tern} 0.9.13 it returns (-0.0620, 0.2159).
+
+```{r}
+#| eval: false
+tern::prop_diff_uncond_exact(
+  rsp = indat1$respn == 1,
+  grp = factor(indat1$trt, levels = c("PBO", "ACT")),
+  conf_level = 0.95
+)$diff_ci
+```
+
+### Example code for {ExactCIdiff}
+
+`ExactCIdiff::BinomCI()` implements a different 'exact' method. For the small example in [tern#1539](https://github.com/pharmaverse/tern/issues/1539) (7/15 vs 5/15) it gives the same interval as SAS `METHOD=NOSCORE`, but for this example it did not finish within 10 minutes, so the code is not run here.
+
+```{r}
+#| eval: false
+ExactCIdiff::BinomCI(
+  n1 = n[1],
+  n2 = n[2],
+  x1 = x[1],
+  x2 = x[2],
+  conf.level = 0.95,
+  CItype = "Two.sided"
+)$ExactCI
 ```
 
 # Relative Risk
