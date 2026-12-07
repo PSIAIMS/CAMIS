@@ -61,12 +61,18 @@ Note that `%mn_cmh` employs a simplified version of the Miettinen & Nurminen met
 
 ``` sas
 *** First manipulate the data to a form for input to the %scoreci macro;
+/******
+NOTE: The input dataset contents need to be aggregated with 1 row per
+stratum of results.  With variables: N1, N0 for the sample size in the test and
+comparator groups and e1, e0 for the number of events in the test and comparator
+groups respectively
+*******/
 proc tabulate data=adcibc2 out=tab2;
  class agegr1 trt resp;
  table agegr1, (resp all), trt;
 run;
 
-data ds(keep = agegr1 e1 e0 n1 n0);
+data DS1(keep = agegr1 e1 e0 n1 n0);
  set tab2;
  by _page_;
  retain e1 e0 n1 n0;
@@ -88,19 +94,29 @@ data ds(keep = agegr1 e1 e0 n1 n0);
  if last._page_ then output;
 run;
 
-%SCORECI(DS = DS,
+/******
+NOTE that in the macro call: 
+SKEW = FALSE option, omits the skewness correction to give the Miettinen-Nurminen method. 
+WEIGHT = 4 option for MN weights was added in v0.3.0 (Dec 2026) and is now the default setting for all contrasts;
+WEIGHT = 1 option uses MH weights, 
+*******/
+%SCORECI(DS = DS1,
          CONTRAST = RD,
          SKEW = FALSE,
          LEVEL = 0.95,
          STRATIFY = TRUE,
          OUTPUT = TRUE,
          WEIGHT = 4);
-*** Note the WEIGHT=4 option for MN weights was added in v0.3.0 (Dec 2026) and is now the default setting for all contrasts;
 ```
 
-*\[Output screenshot to be added\]*
+```{r}
+#| echo: false
+#| fig-align: center
+#| out-width: 100%
+ knitr::include_graphics("../images/ci_for_prop/scoreci_stratMN.png")
+```
 
-There are occasional numerical differences between the results from the two macros (when using `WEIGHT=1` for consistency with the MH weights used in `%mn_cmh`). The PharmaSUG paper supporting the `%mn_cmh` macro claims they are based on "different methodological sources", but the underlying methodology appears to be identical. Discrepancies occur due to rare instances when `%mn_cmh` fails to calculate a stratum's contribution to the z-score. This happens for example when the observed proportions in a stratum are `3/8` and `5/8`. The following code produces a 95% CI of `(-0.324, 0.149)`, but if `x1` and `x2` are transposed the result is `(-0.190, 0.286)`. Hence the `%mn_cmh` macro cannot be relied upon to give consistent results.
+There are occasional numerical differences between the results from the two macros (when using `WEIGHT=1` for consistency with the MH weights used in `%mn_cmh`). The PharmaSUG paper supporting the `%mn_cmh` macro claims they are based on "different methodological sources", but the underlying methodology appears to be essentially identical (except for the use of an efficient bisection root-finding algorithm in `%scoreci`). Discrepancies occur due to rare instances when `%mn_cmh` fails to calculate a stratum's contribution to the z-score. This happens for example when the observed proportions in a stratum are `3/8` and `5/8`. The following code produces a 95% CI of `(-0.324, 0.149)`, but if `x1` and `x2` are transposed the result is `(-0.190, 0.286)`. Hence the `%mn_cmh` macro cannot be relied upon to give consistent results.
 
 ``` sas
 %strata(stratum=1, n1=8, n2=8, x1=3, x2=5);
@@ -110,12 +126,9 @@ There are occasional numerical differences between the results from the two macr
 %mn_cmh(critval=1.96);
 ```
 
-The corresponding results from `%scoreci` are `(-0.324, 0.190)` and `(-0.190, 0.324)`.
+The corresponding results from the `%scoreci` using the code below are `(-0.324, 0.190)` and `(-0.190, 0.324)`.
 
 ```         
-/******
-NOTE: The dataset <input_dataset> contents need to be aggregated with 1 row per stratum of results.  With variables: N1, N0 for the sample size in the test and comparator groups and e1, e0 for the number of events in the test and comparator groups respectively
-*******/
 DATA DS1;
 INPUT STRATUM E1 N1 E0 N0;
 CARDS;
@@ -126,11 +139,6 @@ CARDS;
 run;
 quit;
 
-/******
-NOTE that: 
-skew = FALSE option, omits the skewness correction to give the Miettinen-Nurminen method. 
-weight = 1 option uses MH weights
-*******/
 %SCORECI(DS = DS1,
          CONTRAST = RD,
          SKEW = FALSE,
@@ -152,7 +160,7 @@ proc freq data = adcibc2;
 run; 
 ```
 
-*\[Output screenshot to be added?\]*
+*\[Output screenshot needed - but don't have SAS Viya access\]*
 
 `commonriskdiff(CL=MN)` applies the iterative weighting scheme for RD as defined in the Miettinen-Nurminen 1985 paper. An alternative simpler Mantel-Haenszel weighting is often used instead, having been found to produce similar results in a 2008 ASA paper[@lu2008], and that version is obtained with `CL=MNMH`.
 
@@ -166,7 +174,12 @@ proc freq data = adcibc2;
 run;
 ```
 
-*\[Output screenshot to be added\]*
+```{r}
+#| echo: false
+#| fig-align: center
+#| out-width: 50%
+ knitr::include_graphics("../images/ci_for_prop/procfreq_score.png")
+```
 
 In the current version (SAS v9.4, SAS/STAT 15.4), `PROC FREQ` provides a `commonriskdiff(CL=xxx)` option giving a number of alternative methods for calculating CIs for common risk difference from stratified 2x2xK tables, including:
 
@@ -180,26 +193,12 @@ In the current version (SAS v9.4, SAS/STAT 15.4), `PROC FREQ` provides a `common
 
 - Stratified Newcombe confidence intervals `(CL=newcombe)` using the method by Yan and Su (2010). These are constructed from a stratified Wilson CI for each of the common (overall) row proportions, p1 and p2, which are then combined using a variant of the Newcombe 'Square-and-add' approach.
 
-See [SAS Help](https://documentation.sas.com/doc/en/pgmsascdc/9.4_3.5/statug/statug_freq_details63.htm) for more details.
+See [SAS Help](https://documentation.sas.com/doc/en/pgmsascdc/9.4_3.5/statug/statug_freq_details63.htm) for more details. Example output for the stratified Newcombe option shown below.
 
-*\[Output screenshots below to be replaced with results using example dataset above\]*
-
-``` sas
-proc freq data = adcibc (where=(trtpn ne 54 and agegr1 ne ">80")); 
-    tables  agegr1 * trtp *  sex / cmh commonriskdiff(CL=SCORE TEST=SCORE); 
-run; 
-```
-
-```{r}
-#| echo: false
-#| fig-align: center
-#| out-width: 50%
-knitr::include_graphics("../images/cmh/saspage_output4.png")
-```
 
 ``` sas
-proc freq data = adcibc (where=(trtpn ne 54 and agegr1 ne ">80")); 
-    tables  agegr1 * trtp *  sex / cmh commonriskdiff(CL= newcombe); 
+proc freq data = adcibc2;   
+  tables  agegr1 * trt * resp / cmh commonriskdiff(CL=newcombe column=2); 
 run;
 ```
 
@@ -207,5 +206,5 @@ run;
 #| echo: false
 #| fig-align: center
 #| out-width: 50%
-knitr::include_graphics("../images/cmh/saspage_output4b.png")
+ knitr::include_graphics("../images/ci_for_prop/procfreq_newc.png")
 ```
