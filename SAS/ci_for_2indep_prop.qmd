@@ -152,7 +152,6 @@ Similarly for relrisk, although the output does not state that the RR is calcula
 SAS output often rounds to 3 or 4 decimal places in the output window, however the full values can be obtained using SAS ODS statements.
 
 ``` sas
-
 ****************************;
 *** Risk Difference examples;
 ****************************;
@@ -255,26 +254,27 @@ data ds1(keep = n1 n0 e1 e0);
  if last._page_ then output;
 run;
 
-*** Miettinen-Nurminen CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds1, 
-         stratify=FALSE, 
-         skew=FALSE, 
-         bcf=TRUE, 
-         converge=1E-4);
+*** %SCORECI macro from https://github.com/petelaud/ratesci-sas;
+*** Miettinen-Nurminen CI;
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = FALSE, 
+         bcf = TRUE, 
+         converge = 1E-4);
 
-*** Mee Asymptotic Score CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds1, 
-        stratify=FALSE, 
-        skew=FALSE, 
-        bcf=FALSE, 
-        converge=1E-4);
+*** Mee Asymptotic Score CI;
+%scoreci(ds = ds1, 
+        stratify = FALSE, 
+        skew = FALSE, 
+        bcf = FALSE, 
+        converge = 1E-4);
 
-*** SCAS CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds1, 
-         stratify=FALSE, 
-         skew=TRUE, 
-         bcf=TRUE, 
-         converge=1E-4);
+*** SCAS CI;
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = TRUE, 
+         bcf = TRUE, 
+         converge = 1E-4);
 ```
 
 Selected relevant parts of the `%SCORECI` output are shown below.
@@ -286,14 +286,12 @@ Selected relevant parts of the `%SCORECI` output are shown below.
 knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRDCI_scoreci.png")
 ```
 
-
 ``` sas
 *** SAS's Farrington-Manning NI test (p=0.0248) contradicts MN interval (LCL < -0.036);
 *** (Arbitrary NI margin of -0.036 used for illustration);
 proc freq data=adcibc2 order=data;
    table trt*resp / riskdiff(CL=mn noninf margin=0.036 method=score);  
 run;
-
 ```
 
 ```{r}
@@ -303,15 +301,13 @@ run;
 knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRDNonInf.png")
 ```
 
-
 ``` sas
-
 *** Miettinen-Nurminen CI with consistent NI test: PVAL_R > 0.025; 
-%scoreci(ds1, stratify=FALSE, skew=FALSE, delta=-0.0360, converge=1E-4, output=FALSE);
-title "MN CI with corresponding NI test";
-proc print data=result noobs;
- var skewcorr bcf est l_bound u_bound test_delta pval_r;
-run;
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = FALSE, 
+         delta = -0.0360, 
+         converge = 1E-4);
 ```
 
 ```{r}
@@ -322,7 +318,6 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRDCI_scorecinonin
 ```
 
 ``` sas
-
 ****************************;
 *** Relative risk examples;
 ****************************;
@@ -346,7 +341,6 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRRCI_Koopman.png"
 ```
 
 ``` sas
-
 *** Exact method (Chan-Zhang); 
 proc freq data=adcibc2 order=data;
    exact relrisk;     
@@ -377,7 +371,6 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRRCI_ExactSS.png"
 ```
 
 ``` sas
-
 *** 2-sided exact (Agresti-Min) method; 
 proc freq data=adcibc2 order=data;
    exact relrisk (method=score2);     
@@ -393,37 +386,37 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRRCI_ExactAM.png"
 ```
 
 ``` sas
+*** %SCORECI macro from https://github.com/petelaud/ratesci-sas;
+*** Miettinen-Nurminen Asymptotic Score CI 
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = FALSE, 
+         bcf = TRUE, 
+         contrast = RR, 
+         converge = 1E-4);
 
-*** Miettinen-Nurminen Asymptotic Score CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds1, 
-         stratify=FALSE, 
-         skew=FALSE, 
-         bcf=TRUE, 
-         contrast=RR, 
-         converge=1E-4);
+*** Koopman Asymptotic Score CI;
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = FALSE, 
+         bcf = FALSE, 
+         contrast = RR, 
+         converge = 1E-4);
 
-*** Koopman Asymptotic Score CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds1, 
-         stratify=FALSE, 
-         skew=FALSE, 
-         bcf=FALSE, 
-         contrast=RR, 
-         converge=1E-4);
-
-*** SCAS CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds1, 
-         stratify=FALSE, 
-         skew=TRUE, 
-         bcf=TRUE, 
-         contrast=RR, 
-         converge=1E-4);
+*** SCAS CI;
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = TRUE, 
+         bcf = TRUE, 
+         contrast = RR, 
+         converge = 1E-4);
 ```
 Selected relevant parts of the `%SCORECI` output are shown below.
 
 ```{r}
 #| echo: false
 #| fig-align: center 
-#| out-width: 50% 
+#| out-width: 60% 
 knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRRCI_scoreci.png")
 ```
 
@@ -451,7 +444,6 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleORCI_ScoreN.png")
 ```
 
 ``` sas
-
 *** 'exact' method; 
 proc freq data=adcibc2 order=data;
    exact or;     
@@ -467,8 +459,9 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleORCI_Exact.png")
 ```
 
 ``` sas
+*** %SCORECI macro from https://github.com/petelaud/ratesci-sas;
 *** Miettinen-Nurminen CI;
-%scoreci(ds1, 
+%scoreci(ds = ds1, 
          stratify = FALSE, 
          orbias = FALSE, 
          skew = FALSE, 
@@ -476,8 +469,8 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleORCI_Exact.png")
          contrast = OR, 
          converge = 1E-4);
 
-*** SCAS CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds1, 
+*** SCAS CI;
+%scoreci(ds = ds1, 
          stratify = FALSE, 
          orbias = TRUE,
          skew = TRUE, 
@@ -490,7 +483,7 @@ Selected relevant parts of the `%SCORECI` output are shown below.
 ```{r}
 #| echo: false
 #| fig-align: center 
-#| out-width: 50% 
+#| out-width: 75% 
 knitr::include_graphics("../images/ci_for_prop/binomial_2sampleORCI_scoreci.png")
 ```
 
