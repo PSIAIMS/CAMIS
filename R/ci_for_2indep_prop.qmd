@@ -54,7 +54,7 @@ adcibc |>
 
 # Packages
 
-The table below indicates which methods can be produced using each package, for each contrast. Methods are grouped by those that aim to achieve the nominal confidence interval on average, then the 'exact' and continuity adjusted methods that aim to achieve the nominal confidence level as a minimum. 'Exact' methods for RD are covered [below](#exact-methods): {exact2x2} reproduces the SAS `METHOD=SCORE` and `METHOD=SCORE2` intervals, and {tern} reproduces `METHOD=NOSCORE`. {ExactCIdiff} also offers an 'exact' method for RD, but run times can be prohibitively long.
+The table below indicates which methods can be produced using each package, for each contrast. Methods are grouped by those that aim to achieve the nominal confidence interval on average, then the 'exact' and continuity adjusted methods that aim to achieve the nominal confidence level as a minimum. 'Exact' methods for RD are covered [below](#exact-methods): {Exact} reproduces all three SAS 'exact' intervals, {exact2x2} reproduces the SAS `METHOD=SCORE` and `METHOD=SCORE2` intervals, and {tern} reproduces `METHOD=NOSCORE`. {ExactCIdiff} also offers an 'exact' method for RD, but run times can be prohibitively long.
 
 |   | ratesci | contingencytables | DescTools | cicalc | gsDesign | PropCIs | cardx |
 |----|----|----|----|----|----|----|----|
@@ -236,11 +236,50 @@ contingencytables::the_2x2_table_CIs_difference(n = tab2x2)
 
 SAS PROC FREQ offers three 'exact' unconditional methods for RD with the `EXACT RISKDIFF` statement (see the [SAS page](../SAS/ci_for_2indep_prop.qmd)): Chan-Zhang (`METHOD=SCORE`, the default), Santner-Snell (`METHOD=NOSCORE`) and Agresti-Min (`METHOD=SCORE2`). Each of them can be reproduced in R:
 
-| SAS option | R function | 95% CI in SAS for this example |
+| SAS option | R functions | 95% CI in SAS for this example |
 |----|----|----|
-| `METHOD=SCORE` (Chan-Zhang) | `exact2x2::uncondExact2x2(method = "score")` | (-0.0400, 0.1793) |
-| `METHOD=SCORE2` (Agresti-Min) | `exact2x2::uncondExact2x2(method = "score", tsmethod = "square")` | (-0.0371, 0.1821) |
-| `METHOD=NOSCORE` (Santner-Snell) | `tern::prop_diff_uncond_exact()` | (-0.0620, 0.2159) |
+| `METHOD=SCORE` (Chan-Zhang) | `Exact::exact.test(method = "z-pooled", tsmethod = "central")`; `exact2x2::uncondExact2x2(method = "score")` | (-0.0400, 0.1793) |
+| `METHOD=SCORE2` (Agresti-Min) | `Exact::exact.test(method = "z-pooled", tsmethod = "square")`; `exact2x2::uncondExact2x2(method = "score", tsmethod = "square")` | (-0.0371, 0.1821) |
+| `METHOD=NOSCORE` (Santner-Snell) | `Exact::exact.test(method = "santner and snell")`; `tern::prop_diff_uncond_exact()` | (-0.0620, 0.2159) |
+
+### Example code for {Exact}
+
+`Exact::exact.test()` gives all three SAS intervals with `conf.int = TRUE`. It takes a 2x2 table with the groups in rows, and the interval is for the first row minus the second, so the active group goes first. `method = "z-pooled"` uses the score statistic, with `tsmethod = "central"` for two one-sided tests (Chan-Zhang) or `tsmethod = "square"` for a single two-sided test (Agresti-Min), while `method = "santner and snell"` uses the unstandardised difference. The Chan-Zhang and Agresti-Min intervals match SAS to four decimals. The Santner-Snell interval is (-0.06207, 0.21588), so the lower limit rounds to -0.0621 rather than the SAS value of -0.0620. The three calls take about 50 seconds in total for this example.
+
+```{r}
+tab_exact <- matrix(
+  c(x[1], n[1] - x[1], x[2], n[2] - x[2]),
+  nrow = 2,
+  byrow = TRUE
+)
+
+# Chan-Zhang, as SAS METHOD=SCORE
+Exact::exact.test(
+  tab_exact,
+  method = "z-pooled",
+  tsmethod = "central",
+  conf.int = TRUE,
+  to.plot = FALSE
+)$conf.int
+
+# Agresti-Min, as SAS METHOD=SCORE2
+Exact::exact.test(
+  tab_exact,
+  method = "z-pooled",
+  tsmethod = "square",
+  conf.int = TRUE,
+  to.plot = FALSE
+)$conf.int
+
+# Santner-Snell, as SAS METHOD=NOSCORE
+Exact::exact.test(
+  tab_exact,
+  method = "santner and snell",
+  tsmethod = "central",
+  conf.int = TRUE,
+  to.plot = FALSE
+)$conf.int
+```
 
 ### Example code for {exact2x2}
 
