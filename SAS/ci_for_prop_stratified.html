@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Confidence Intervals - proportions for stratified designs</title>
+<title>Confidence Intervals - comparing proportions in stratified designs in SAS</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -61,7 +61,27 @@ div.sourceCode
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-</style>
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="../site_libs/quarto-nav/quarto-nav.js"></script>
@@ -82,7 +102,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-3308228c8dd8758377d43ff240d5d65d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-9a134331c0ed52055f99bbf4674413e7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -212,7 +232,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
    
   <ul>
   <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction">Introduction</a></li>
+  <li><a href="#data-used" id="toc-data-used" class="nav-link" data-scroll-target="#data-used">Data used</a></li>
   <li><a href="#online-sas-macros" id="toc-online-sas-macros" class="nav-link" data-scroll-target="#online-sas-macros">Online SAS macros</a></li>
+  <li><a href="#code-used" id="toc-code-used" class="nav-link" data-scroll-target="#code-used">Code used</a></li>
+  <li><a href="#sas-proc-freq-on-the-sas-viya-platform" id="toc-sas-proc-freq-on-the-sas-viya-platform" class="nav-link" data-scroll-target="#sas-proc-freq-on-the-sas-viya-platform">SAS PROC FREQ on the SAS Viya platform</a></li>
+  <li><a href="#alternative-ci-methods-in-base-sas-v9.4-proc-freq" id="toc-alternative-ci-methods-in-base-sas-v9.4-proc-freq" class="nav-link" data-scroll-target="#alternative-ci-methods-in-base-sas-v9.4-proc-freq">Alternative CI methods in Base SAS v9.4 PROC FREQ</a></li>
   </ul>
 </nav>
     </div>
@@ -221,7 +245,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Confidence Intervals - proportions for stratified designs</h1>
+<h1 class="title">Confidence Intervals - comparing proportions in stratified designs in SAS</h1>
 </div>
 
 
@@ -240,42 +264,200 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <section id="introduction" class="level1">
 <h1>Introduction</h1>
-<p>As documented <a href="Confidence limits using the Miettinen-Nurminen stratified method as de... - SAS Support Communities">here</a>, there is requirement to use methods other than the wald method, for CI’s for proportions. In certain cases, for example, when you have a baseline imbalance of stratification factors, the stratified Miettinen-Nurminen 1985 method is reccommended.</p>
-<p>You may think that SAS can do this method using the following code. However, this is performing an unstratified miettinen-nurminen method. The output would contain the risk differences calculated for each strata separately and then a common risk difference (however this is not a stratified approach). See <a href="https://support.sas.com/documentation/cdl/en/procstat/67528/HTML/default/viewer.htm#procstat_freq_details63.htm">SAS</a> for more detail of SAS’s calculations.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode sas code-with-copy"><code class="sourceCode sassyntaxhighlighting"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">proc freq</span> <span class="bu">data</span> <span class="op">=</span> xxxx;</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="bu">tables</span>  var1 <span class="op">*</span> var2 <span class="op">*</span> var3 <span class="op">/</span> cmh riskdiff (common cl<span class="op">=</span>mn)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>run;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>As documented <a href="https://communities.sas.com/t5/SASware-Ballot-Ideas/Confidence-limits-using-the-Miettinen-Nurminen-stratified-method/idi-p/829317">here</a>, there is a requirement to use methods other than the simple Approximate Normal (‘Wald’) method, for confidence intervals (CIs) for comparing proportions from stratified datasets. In certain cases, for example, when you have a baseline imbalance of stratification factors, or when the treatment allocation scheme was stratified, it is important to control for the stratification factors. Stratified analysis may also be employed when combining the results of two pivotal trials for an Integrated Summary of Efficacy (although the validity of such a meta-analysis using only two studies may be questionable).</p>
+<p>The stratified Miettinen-Nurminen 1985 asymptotic score method from<span class="citation" data-cites="miettinen1985"><sup><a href="#ref-miettinen1985" role="doc-biblioref">1</a></sup></span> is of particular interest, because it is often recommended and used by regulatory authorities for clinical trial submissions. It is particularly relevant for non-inferiority trials, where the confidence limits correspond to hypothesis tests with the variance estimated under the (non-zero) null hypothesis. A modification of the stratified score approach is provided by the Skewness-Corrected Asymptotic Score (SCAS) method in<span class="citation" data-cites="laud2017"><sup><a href="#ref-laud2017" role="doc-biblioref">2</a></sup></span>, for potential improvement in type 1 error rates achieved by such one-sided tests, especially for ratio contrasts or designs with uneven treatment allocation.</p>
+<p>Note that Miettinen &amp; Nurminen defined methods for estimating relative risk (RR) and odds ratio (OR), as well as for the risk difference (RD). Also note that there are variations of the Miettinen-Nurminen method, depending on the weights used: the original version as published in the 1985 paper uses an iterative weighting scheme. An alternative version using Mantel-Haenszel weighting is often employed instead for RD, being a simplified ‘first approximation’ to the MN weights, and having been found to produce similar results in a 2008 ASA paper<span class="citation" data-cites="lu2008"><sup><a href="#ref-lu2008" role="doc-biblioref">3</a></sup></span>.</p>
+<p><code>SAS PROC FREQ</code> in the Base SAS platform (up to v9.4) does not produce a stratified MN confidence interval. The default output includes CIs using the Mantel-Haenszel (Approximate Normal) and Summary Score methods. Stratified MN CIs have more recently been added to <code>PROC FREQ</code> within the SAS Viya platform, but only for the RD contrast. The only other known way to have SAS produce these CIs is to use publicly available SAS macros. The <code>%scoreci</code> macro is the only option if a stratified MN interval is required for an estimated RR or OR, and the same macro can also handle analysis of exposure-adjusted incidence rates, such as might be applied to adverse event data from clinical trials.</p>
+<p>Alternative methods for stratified CIs include the Stratified Newcome<span class="citation" data-cites="yan2010"><sup><a href="#ref-yan2010" role="doc-biblioref">4</a></sup></span> and Klingenberg<span class="citation" data-cites="klingenberg2014"><sup><a href="#ref-klingenberg2014" role="doc-biblioref">5</a></sup></span> methods.</p>
+<p>Caution is required in the unlikely event that there are no responders at all (or all responders) in both groups across all strata. <code>PROC FREQ</code> (as of v9.4) does not output any confidence intervals in this case, when valid CIs can (and should) be reported for the RD contrast. A less unlikely scenario is an observation of no responders in a single stratum. Such cases are correctly included in the stratified calculations, but <code>PROC FREQ</code> fails to produce a CI in the per-stratum outputs.</p>
+</section>
+<section id="data-used" class="level1">
+<h1>Data used</h1>
+<p>The adcibc data stored <a href="../data/adcibc.csv">here</a> was used in this example, creating a binary treatment variable <code>trt</code> taking the values of <code>Act</code> or <code>PBO</code> and a binary response variable <code>resp</code> taking the values of <code>Yes</code> or <code>No</code>. For this example, a response is defined as a score greater than 4, and the 3-level age group variable is used as a stratification variable.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode sas code-with-copy"><code class="sourceCode sassyntaxhighlighting"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">proc import</span> <span class="bu">datafile</span> <span class="op">=</span> <span class="st">'data/adcibc.csv'</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">out</span> <span class="op">=</span> adcibc</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">dbms</span> <span class="op">=</span> csv</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">replace</span>;</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">getnames</span> <span class="op">=</span> yes;</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">guessingrows</span> <span class="op">=</span> max;</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="kw">run;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> adcibc2 (<span class="bu">keep</span><span class="op">=</span>agegr1 trt resp) ;</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">set</span> adcibc;     </span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> aval <span class="op">gt</span> <span class="fl">4</span> <span class="cf">then</span> resp<span class="op">=</span><span class="st">"Yes"</span>;</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span> resp<span class="op">=</span><span class="st">"No"</span>;     </span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> trtp<span class="op">=</span><span class="st">"Placebo"</span> <span class="cf">then</span> trt<span class="op">=</span><span class="st">"PBO"</span>;</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span> trt<span class="op">=</span><span class="st">"Act"</span>; </span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="kw">run;</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a> </span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="co">* Sort to ensure that the outcome of interest ("Yes" in this example) is first;</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="co">* when using default COLUMN=1 option in the TABLES statement;</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="kw">proc sort</span> <span class="bu">data</span><span class="op">=</span>adcibc2; </span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="bu">by</span> agegr1 trt descending resp; </span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="kw">run;</span>  </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="online-sas-macros" class="level1">
 <h1>Online SAS macros</h1>
-<p>There are two available macros to use in SAS:</p>
+<p>There are two available macros to use in SAS for the stratified MN method:</p>
 <ul>
-<li><a href="Score confidence intervals and tests for a single binomial or Poisson rate, or for comparisons of independent rates, with or without stratification. — scoreci • ratesci">scoreci</a></li>
-<li><a href="https://pharmasug.org/proceedings/2025/SA/PharmaSUG-2025-SA-198.pdf">PharmaSUG paper</a></li>
+<li><a href="https://github.com/petelaud/ratesci-sas">%scoreci</a> - for stratified RD, RR and OR, with options for MN, MH, INV or user-specified weighting.</li>
+<li><a href="https://pharmasug.org/proceedings/2025/SA/PharmaSUG-2025-SA-198.pdf">%mn_cmh</a> - stratified RD only, with MH weighting.</li>
 </ul>
-<p>The scoreci macro calculates the confidence intervals iteratively using MLE, however, the PharmaSUG paper’s method calculates confidence intervals using weighted difference of rates. Therefore, the results can have very small differences (observed at the 2nd and 3rd decimal place), but these only arose when the sample size within each strata was very small. In most cases, the 2 macros aligned numerically.</p>
-<pre><code>NOTE that: skew = FALSE option, indicates no skewness correction which gives us the miettinen-nurminen method. 
+<p>Both macros output the p-value for the CMH test for association along with the confidence interval. The <code>%scoreci</code> macro also produces a 1-sided hypothesis test against a user-specified null hypothesis value from the same score statistic (with or without skewness correction), for non-inferiority analysis (similar to the Farrington-Manning test for unstratified designs), and a homogeneity test. <code>%scoreci</code> employs a more efficient root-finding procedure, so is able to generate results at greater precision with much faster computation times.</p>
+<p>Note that <code>%mn_cmh</code> employs a simplified version of the Miettinen &amp; Nurminen method, by replacing their proposed iterative weights with the simpler MH weights, as recommended by Lu<span class="citation" data-cites="lu2008"><sup><a href="#ref-lu2008" role="doc-biblioref">3</a></sup></span>. <code>%scoreci</code> offers both weighting methods, and others.</p>
+</section>
+<section id="code-used" class="level1">
+<h1>Code used</h1>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode sas code-with-copy"><code class="sourceCode sassyntaxhighlighting"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">*** First manipulate the data to a form for input to the %scoreci macro;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">/******</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">NOTE: The input dataset contents need to be aggregated with 1 row per</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">stratum of results.  With variables: N1, N0 for the sample size in the test and</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">comparator groups and e1, e0 for the number of events in the test and comparator</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">groups respectively</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">*******/</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">proc tabulate</span> <span class="bu">data</span><span class="op">=</span>adcibc2 <span class="bu">out</span><span class="op">=</span>tab2;</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a> <span class="bu">class</span> agegr1 trt resp;</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a> <span class="bu">table</span> agegr1, (resp all), trt;</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">run;</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="kw">data</span> DS1(<span class="bu">keep</span> <span class="op">=</span> agegr1 e1 e0 n1 n0);</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a> <span class="kw">set</span> tab2;</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a> <span class="cf">by</span> <span class="cn">_page_</span>;</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a> <span class="kw">retain</span> e1 e0 n1 n0;</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a> <span class="co">* Initialise counts in case there are none in the observed data;</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a> <span class="cf">if</span> <span class="dt">first.</span><span class="cn">_page_</span> <span class="cf">then</span> <span class="cf">do</span>;</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>  e1 <span class="op">=</span> <span class="fl">0</span>;</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  e0 <span class="op">=</span> <span class="fl">0</span>;</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  n1 <span class="op">=</span> <span class="fl">0</span>;</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>  n0 <span class="op">=</span> <span class="fl">0</span>;</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a> <span class="cf">end</span>;</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a> <span class="cf">if</span> <span class="fu">upcase</span>(trt) <span class="op">=</span> <span class="st">"ACT"</span> <span class="cf">then</span> <span class="cf">do</span>;</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> _type_ <span class="op">=</span> <span class="st">"111"</span> <span class="op">and</span> resp <span class="op">=</span> <span class="st">"Yes"</span> <span class="cf">then</span> e1 <span class="op">=</span> n;</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> _type_ <span class="op">=</span> <span class="st">"110"</span> <span class="cf">then</span> n1 <span class="op">=</span> n;</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a> <span class="cf">end</span>;</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a> <span class="cf">else</span> <span class="cf">if</span> <span class="fu">upcase</span>(trt) <span class="op">=</span> <span class="st">"PBO"</span> <span class="cf">then</span> <span class="cf">do</span>;</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> _type_ <span class="op">=</span> <span class="st">"111"</span> <span class="op">and</span> resp <span class="op">=</span> <span class="st">"Yes"</span> <span class="cf">then</span> e0 <span class="op">=</span> n;</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> _type_ <span class="op">=</span> <span class="st">"110"</span> <span class="cf">then</span> n0 <span class="op">=</span> n;</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a> <span class="cf">end</span>;</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a> <span class="cf">if</span> <span class="dt">last.</span><span class="cn">_page_</span> <span class="cf">then</span> <span class="kw">output</span>;</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="kw">run;</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="co">/******</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="co">NOTE that in the macro call: </span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="co">SKEW = FALSE option, omits the skewness correction to give the Miettinen-Nurminen method. </span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="co">WEIGHT = 4 option for MN weights was added in v0.3.0 (Dec 2026) and is now the default setting for all contrasts;</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="co">WEIGHT = 1 option uses MH weights, </span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="co">*******/</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="ex">%SCORECI</span>(DS <span class="op">=</span> DS1,</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>         CONTRAST <span class="op">=</span> RD,</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>         SKEW <span class="op">=</span> FALSE,</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>         LEVEL <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>         STRATIFY <span class="op">=</span> TRUE,</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>         OUTPUT <span class="op">=</span> TRUE,</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>         WEIGHT <span class="op">=</span> <span class="fl">4</span>);</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../images/ci_for_prop/scoreci_stratMN.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>There are occasional numerical differences between the results from the two macros (when using <code>WEIGHT=1</code> for consistency with the MH weights used in <code>%mn_cmh</code>). The PharmaSUG paper supporting the <code>%mn_cmh</code> macro claims they are based on “different methodological sources”, but the underlying methodology appears to be essentially identical (except for the use of an efficient bisection root-finding algorithm in <code>%scoreci</code>). Discrepancies occur due to rare instances when <code>%mn_cmh</code> fails to calculate a stratum’s contribution to the z-score. This happens for example when the observed proportions in a stratum are <code>3/8</code> and <code>5/8</code>. The following code produces a 95% CI of <code>(-0.324, 0.149)</code>, but if <code>x1</code> and <code>x2</code> are transposed the result is <code>(-0.190, 0.286)</code>. Hence the <code>%mn_cmh</code> macro cannot be relied upon to give consistent results.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode sas code-with-copy"><code class="sourceCode sassyntaxhighlighting"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">%strata</span>(stratum<span class="op">=</span><span class="fl">1</span>, n1<span class="op">=</span><span class="fl">8</span>, n2<span class="op">=</span><span class="fl">8</span>, x1<span class="op">=</span><span class="fl">3</span>, x2<span class="op">=</span><span class="fl">5</span>);</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">%strata</span>(stratum<span class="op">=</span><span class="fl">2</span>, n1<span class="op">=</span><span class="fl">10</span>, n2<span class="op">=</span><span class="fl">10</span>, x1<span class="op">=</span><span class="fl">4</span>, x2<span class="op">=</span><span class="fl">4</span>);</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">%strata</span>(stratum<span class="op">=</span><span class="fl">3</span>, n1<span class="op">=</span><span class="fl">10</span>, n2<span class="op">=</span><span class="fl">10</span>, x1<span class="op">=</span><span class="fl">4</span>, x2<span class="op">=</span><span class="fl">4</span>);</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">%mn_cmh</span>(critval<span class="op">=</span><span class="fl">1.96</span>);</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The corresponding results from the <code>%scoreci</code> using the code below are <code>(-0.324, 0.190)</code> and <code>(-0.190, 0.324)</code>.</p>
+<pre><code>DATA DS1;
+INPUT STRATUM E1 N1 E0 N0;
+CARDS;
+ 1   3  8 5  8
+ 2   4 10 4 10
+ 3   4 10 4 10
+;
+run;
+quit;
 
-NOTE: The dataset &lt;input_dataset&gt; contents need to be aggregated with 1 row per strata of results.  With variables: N1, N0 for the sample size in the test and comparator groups and e1, e0 for the number of events in the test and comparator groups respectively
-Eg.
-strata  e1  N1  e0  N0
-grp1    5   10  3   12
-grp2    1   3   7   15
-etc.
-
-              
-%SCORECI(DS=&lt;input_dataset&gt;,
+%SCORECI(DS = DS1,
          CONTRAST = RD,
          SKEW = FALSE,
          LEVEL = 0.95,
          STRATIFY = TRUE,
          OUTPUT = TRUE,
          WEIGHT = 1);</code></pre>
+</section>
+<section id="sas-proc-freq-on-the-sas-viya-platform" class="level1">
+<h1>SAS PROC FREQ on the SAS Viya platform</h1>
+<p>The stratified MN CI may be obtained in the SAS Viya platform, but only for the Risk Difference contrast.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode sas code-with-copy"><code class="sourceCode sassyntaxhighlighting"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">*** Specifying the stratified Miettinen-Nurminen (score) method in SAS Viya;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">*** Input dataset structured as 1 row per subject (unless using a WEIGHT statement);</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">proc freq</span> <span class="bu">data</span> <span class="op">=</span> adcibc2; </span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">tables</span>  agegr1 <span class="op">*</span> trt <span class="op">*</span> resp <span class="op">/</span> cmh commonriskdiff(CL<span class="op">=</span>MN); </span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">run;</span> </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><em>[Output screenshot needed - but don’t have SAS Viya access]</em></p>
+<p><code>commonriskdiff(CL=MN)</code> applies the iterative weighting scheme for RD as defined in the Miettinen-Nurminen 1985 paper. An alternative simpler Mantel-Haenszel weighting is often used instead, having been found to produce similar results in a 2008 ASA paper<span class="citation" data-cites="lu2008"><sup><a href="#ref-lu2008" role="doc-biblioref">3</a></sup></span>, and that version is obtained with <code>CL=MNMH</code>.</p>
+</section>
+<section id="alternative-ci-methods-in-base-sas-v9.4-proc-freq" class="level1">
+<h1>Alternative CI methods in Base SAS v9.4 PROC FREQ</h1>
+<p>As mentioned, <code>PROC FREQ</code> in Base SAS (up to v9.4) does not produce a stratified MN confidence interval. You may think that such an interval can be obtained using the following code. However, the <code>CL=MN</code> sub-option only implements the MN method for the per-stratum estimates, not the common RD estimate. See <a href="https://support.sas.com/documentation/cdl/en/procstat/67528/HTML/default/viewer.htm#procstat_freq_details63.htm">SAS</a> for more detail of SAS’s calculations.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode sas code-with-copy"><code class="sourceCode sassyntaxhighlighting"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">proc freq</span> <span class="bu">data</span> <span class="op">=</span> adcibc2;   </span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="bu">tables</span> agegr1 <span class="op">*</span> trt <span class="op">*</span> resp <span class="op">/</span> cmh riskdiff(common CL<span class="op">=</span>MN column<span class="op">=</span><span class="fl">2</span>) </span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>run;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../images/ci_for_prop/procfreq_score.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:50.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>In the current version (SAS v9.4, SAS/STAT 15.4), <code>PROC FREQ</code> provides a <code>commonriskdiff(CL=xxx)</code> option giving a number of alternative methods for calculating CIs for common risk difference from stratified 2x2xK tables, including:</p>
+<ul>
+<li><p>Mantel-Haenszel Approximate Normal method with Sato variance estimate <code>(CL=MH)</code></p></li>
+<li><p>Klingenberg adjusted Approximate Normal method <code>(CL=klingenberg)</code></p></li>
+<li><p>Minimum Risk (Mehrotra and Railkar) method <code>(CL=MR)</code></p></li>
+<li><p>The Summary Score method <code>(CL=score)</code>, starts with the per-stratum MN CIs, and combines their midpoints (rather than the point estimates), together with pseudo-variance estimates derived from the interval widths, to produce a pooled inverse-variance estimate of the common RD and its CI.</p></li>
+<li><p>Stratified Newcombe confidence intervals <code>(CL=newcombe)</code> using the method by Yan and Su (2010). These are constructed from a stratified Wilson CI for each of the common (overall) row proportions, p1 and p2, which are then combined using a variant of the Newcombe ‘Square-and-add’ approach.</p></li>
+</ul>
+<p>See <a href="https://documentation.sas.com/doc/en/pgmsascdc/9.4_3.5/statug/statug_freq_details63.htm">SAS Help</a> for more details. Example output for the stratified Newcombe option shown below.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode sas code-with-copy"><code class="sourceCode sassyntaxhighlighting"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">proc freq</span> <span class="bu">data</span> <span class="op">=</span> adcibc2;   </span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="bu">tables</span>  agegr1 <span class="op">*</span> trt <span class="op">*</span> resp <span class="op">/</span> cmh commonriskdiff(CL<span class="op">=</span>newcombe column<span class="op">=</span><span class="fl">2</span>); </span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">run;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../images/ci_for_prop/procfreq_newc.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:50.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+
 
 
 </section>
 
-</main> <!-- /main -->
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-miettinen1985" class="csl-entry" role="listitem">
+<div class="csl-left-margin">1. </div><div class="csl-right-inline">Miettinen, O. &amp; Nurminen, M. <a href="https://doi.org/10.1002/sim.4780040211">Comparative analysis of two rates</a>. <em>Statistics in Medicine</em> <strong>4</strong>, 213–226 (1985).</div>
+</div>
+<div id="ref-laud2017" class="csl-entry" role="listitem">
+<div class="csl-left-margin">2. </div><div class="csl-right-inline">Laud, P. J. <a href="https://doi.org/10.1002/pst.1813">Equal<span>-</span>tailed confidence intervals for comparison of rates</a>. <em>Pharmaceutical Statistics</em> <strong>16</strong>, 334–348 (2017).</div>
+</div>
+<div id="ref-lu2008" class="csl-entry" role="listitem">
+<div class="csl-left-margin">3. </div><div class="csl-right-inline">Lu, K. Cochran-mantel-haenszel weighted miettinen &amp; nurminen method for confidence intervals of the difference in binomial proportions from stratified 2x2 samples. <em>American Statistical Association, Alexandria, VA: ASA Proceedings of the Joint Statistical Meetings</em> 3888–3893 (2008).</div>
+</div>
+<div id="ref-yan2010" class="csl-entry" role="listitem">
+<div class="csl-left-margin">4. </div><div class="csl-right-inline">Yan, X. &amp; Su, X. G. <a href="https://doi.org/10.1198/sbr.2009.0049">Stratified wilson and newcombe confidence intervals for multiple binomial proportions</a>. <em>Statistics in Biopharmaceutical Research</em> <strong>2</strong>, 329–335 (2010).</div>
+</div>
+<div id="ref-klingenberg2014" class="csl-entry" role="listitem">
+<div class="csl-left-margin">5. </div><div class="csl-right-inline">Klingenberg, B. <a href="https://doi.org/10.1002/sim.6122">A new and improved confidence interval for the mantel<span></span>haenszel risk difference</a>. <em>Statistics in Medicine</em> <strong>33</strong>, 2968–2983 (2014).</div>
+</div>
+</div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     const icon = "";

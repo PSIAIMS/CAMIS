@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Confidence Intervals - proportions for stratified designs</title>
+<title>R vs SAS Confidence Intervals - comparing proportions for stratified designs</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -47,7 +47,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-3308228c8dd8758377d43ff240d5d65d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-9a134331c0ed52055f99bbf4674413e7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -178,6 +178,9 @@ ul.task-list li input[type="checkbox"] {
   <ul>
   <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction">Introduction</a></li>
   <li><a href="#packages" id="toc-packages" class="nav-link" data-scroll-target="#packages">Packages</a></li>
+  <li><a href="#proportion-difference" id="toc-proportion-difference" class="nav-link" data-scroll-target="#proportion-difference">Proportion Difference</a></li>
+  <li><a href="#relative-risk" id="toc-relative-risk" class="nav-link" data-scroll-target="#relative-risk">Relative Risk</a></li>
+  <li><a href="#odds-ratio" id="toc-odds-ratio" class="nav-link" data-scroll-target="#odds-ratio">Odds Ratio</a></li>
   </ul>
 </nav>
     </div>
@@ -186,7 +189,7 @@ ul.task-list li input[type="checkbox"] {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Confidence Intervals - proportions for stratified designs</h1>
+<h1 class="title">R vs SAS Confidence Intervals - comparing proportions for stratified designs</h1>
 </div>
 
 
@@ -205,23 +208,191 @@ ul.task-list li input[type="checkbox"] {
 
 <section id="introduction" class="level1">
 <h1>Introduction</h1>
-<p>As documented <a href="Confidence limits using the Miettinen-Nurminen stratified method as de... - SAS Support Communities">here</a>, there is requirement to use methods other than the wald method, for CI’s for proportions. In certain cases, for example, when you have a baseline imbalance of stratification factors, the stratified Miettinen-Nurminen 1985 method is recommended.</p>
+<p>[The contents of this page are still under development]</p>
+<p>As documented <a href="https://communities.sas.com/t5/SASware-Ballot-Ideas/Confidence-limits-using-the-Miettinen-Nurminen-stratified-method/idi-p/829317">here</a>, there is a requirement to use methods other than the simple Approximate Normal (‘Wald’) method, for confidence intervals (CIs) for comparing proportions from stratified datasets. Comparisons may be made using a Risk Difference (RD), Relative Risk (RR), or Odds Ratio (OR).</p>
+<p>The stratified Miettinen-Nurminen 1985 asymptotic score method from <span class="citation" data-cites="miettinen1985">[@miettinen1985]</span> is of particular interest, because it is often recommended and used by regulatory authorities for clinical trial submissions. A modification of the stratified score approach is provided by the Skewness-Corrected Asymptotic Score (SCAS) method in <span class="citation" data-cites="laud2017">[@laud2017]</span>, for potential improvement in type 1 error rates achieved by such one-sided tests, especially for ratio contrasts or designs with uneven treatment allocation.</p>
+<p>See the corresponding <a href="https://psiaims.github.io/CAMIS/SAS/ci_for_prop_stratified.html">SAS</a> and <a href="https://psiaims.github.io/CAMIS/R/ci_for_prop_stratified.html">R</a> pages for further background information.</p>
 </section>
 <section id="packages" class="level1">
 <h1>Packages</h1>
-<p>There are two identified R packages that can do this:</p>
+<p>There are four identified R packages that can generate a stratified MN confidence interval:</p>
 <ul>
-<li><a href="petelaud/ratesci: Confidence intervals and tests for comparison of rates">{ratesci}</a></li>
-<li><a href="Stratified Miettinen-Nurminen Confidence Interval for Difference in Proportions — ci_prop_diff_mn_strata • cicalc">{cicalc}</a></li>
+<li><a href="petelaud/ratesci: Confidence intervals and tests for comparison of rates">{</a><a href="https://CRAN.R-project.org/package=ratesci">ratesci</a><a href="petelaud/ratesci: Confidence intervals and tests for comparison of rates">}</a></li>
+<li><a href="Stratified Miettinen-Nurminen Confidence Interval for Difference in Proportions — ci_prop_diff_mn_strata • cicalc">{</a><a href="https://CRAN.R-project.org/package=cicalc">cicalc</a><a href="Stratified Miettinen-Nurminen Confidence Interval for Difference in Proportions — ci_prop_diff_mn_strata • cicalc">}</a></li>
+<li>{<a href="https://CRAN.R-project.org/package=sasLM">sasLM</a>}</li>
+<li>{<a href="https://CRAN.R-project.org/package=metalite.ae">metalite.ae</a>}</li>
 </ul>
-<p>There are two available macros to use in SAS:</p>
+<p>There are two available macros to use in SAS. On the SAS Viya platform, the stratified MN CI for RD is also given by SAS PROC FREQ option <code>commonriskdiff(CL=MN)</code>.</p>
 <ul>
-<li><p><a href="https://psiaims.github.io/CAMIS/SAS/Score%20confidence%20intervals%20and%20tests%20for%20a%20single%20binomial%20or%20Poisson%20rate,%20or%20for%20comparisons%20of%20independent%20rates,%20with%20or%20without%20stratification.%20%E2%80%94%20scoreci%20%E2%80%A2%20ratesci">scoreci</a></p></li>
-<li><p><a href="https://pharmasug.org/proceedings/2025/SA/PharmaSUG-2025-SA-198.pdf">PharmaSUG paper</a></p></li>
+<li><p><a href="https://github.com/petelaud/ratesci-sas/blob/main/scoreci.sas">%scoreci</a></p></li>
+<li><p><a href="https://pharmasug.org/proceedings/2025/SA/PharmaSUG-2025-SA-198.pdf">%mn_cmh</a></p></li>
 </ul>
-<p>This page is a placeholder whilst further content is being developed. See the individual R and SAS pages for guidance on using each macro. Note that SAS Proc freq should not be used for stratified Miettinen-Nurminen 1985 method, as it’s actually performing an unstratified approach.</p>
-<p>Generally, the 4 methods agreed. The scoreci macro calculates the confidence intervals iteratively using MLE, however, the PharmaSUG paper’s method calculates confidence intervals using weighted difference of rates. When the sample size within strata were small this led to small numeric discrepancies.</p>
-<p>cicalc in R vs scoreci sas macro reached agreement in the examples tested.</p>
+<p>See the individual <a href="https://psiaims.github.io/CAMIS/R/ci_for_prop_stratified.html">R</a> and <a href="https://psiaims.github.io/CAMIS/SAS/ci_for_prop_stratified.html">SAS</a> pages for guidance on using each macro/function, and example code with output. Note that SAS <code>PROC FREQ</code> on the Base SAS v9.4 platform can not be used for the stratified Miettinen-Nurminen 1985 method, as the ‘Summary Score’ interval employs a different method based on a combination of per-stratum MN intervals, rather than applying stratification within the score function.</p>
+<p>Generally, the various packages agreed, where possible depending on the options available for contrast parameter and weighting scheme. There are small numeric differences between the two SAS macros, due to the <code>%mn_cmh</code> macro occasionally producing inconsistent results (switching the two groups does not give a correctly reversed interval).</p>
+<p>{cicalc} in R vs <code>%scoreci</code> SAS macro reached agreement in the examples tested.</p>
+<p>The {ratesci} R package and <code>%scoreci</code> SAS macro were developed by the same person, and the <code>%scoreci</code> validation code at <a href="#0">https://github.com/petelaud/ratesci-sas/blob/main/tests/v_scoreci3.R</a> checks between the two (and against other sources), based on 1,000 randomly generated test datasets.</p>
+</section>
+<section id="proportion-difference" class="level1">
+<h1>Proportion Difference</h1>
+<p>The table below provides an overview of findings from R &amp; SAS, for calculation of CIs for stratified RD with the MN method and selected alternatives.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 29%">
+<col style="width: 17%">
+<col style="width: 18%">
+<col style="width: 21%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Supported in R</th>
+<th>Supported in SAS PROC FREQ</th>
+<th>Supported with SAS macro</th>
+<th>Results Match</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>MN (MN weights)</strong></td>
+<td><p>Yes {ratesci} <code>scoreci()</code></p>
+<p>Yes {sasLM} <code>RDmn()</code></p></td>
+<td>SAS Viya only <code>commonriskdiff(CL=MN)</code></td>
+<td>Yes: <code>%scoreci</code> (≥v0.3.0) with <code>weight=4</code></td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td><strong>MN (MH weights)</strong></td>
+<td><p>Yes {ratesci} <code>scoreci()</code></p>
+<p>Yes {cicalc} <code>ci_prop_diff_mn_strata()</code></p></td>
+<td>SAS Viya only <code>commonriskdiff(CL=MNMH)</code></td>
+<td><p>Yes: <code>%scoreci</code> with <code>weight=1</code></p>
+<p>Yes: <code>%mn_cmh</code></p></td>
+<td><code>%mn_cmh</code> can give inconsistent results.</td>
+</tr>
+<tr class="odd">
+<td><strong>MN (other weights)</strong></td>
+<td>Yes {ratesci} <code>scoreci()</code></td>
+<td>No</td>
+<td>Yes: <code>%scoreci</code></td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td><strong>SCAS (any weights)</strong></td>
+<td>Yes {ratesci} <code>scoreci()</code></td>
+<td>No</td>
+<td>Yes: <code>%scoreci</code></td>
+<td>Yes</td>
+</tr>
+<tr class="odd">
+<td><strong>Summary Score</strong></td>
+<td>Yes {cicalc} <code>ci_prop_diff_mn_strata(..., method="summary score")</code></td>
+<td>Yes <code>commonriskdiff(CL=score)</code></td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td><strong>Stratified Newcombe</strong></td>
+<td>Yes {cicalc}<br>
+<code>ci_prop_diff_nc_strata()</code></td>
+<td>Yes <code>commonriskdiff(CL=newcombe)</code></td>
+<td>No</td>
+<td>Yes with the non-default <code>weights_method="cmh"</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="relative-risk" class="level1">
+<h1>Relative Risk</h1>
+<p>The table below provides an overview of findings from R &amp; SAS, for calculation of CIs for stratified RR with the MN method and selected alternatives.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 18%">
+<col style="width: 19%">
+<col style="width: 29%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Supported in R</th>
+<th>Supported in SAS PROC FREQ</th>
+<th>Supported with SAS macro</th>
+<th>Results Match</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>MN (MN weights)</strong></td>
+<td><p>Yes {ratesci} <code>scoreci()</code></p>
+<p>Yes {sasLM} <code>RRmn()</code></p></td>
+<td>No</td>
+<td>Yes: <code>%scoreci</code> (≥v0.3.0) with <code>weight=4</code></td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td><strong>MN (MH or other weights)</strong></td>
+<td>Yes {ratesci} <code>scoreci()</code></td>
+<td>No</td>
+<td>Yes: <code>%scoreci</code></td>
+<td>Yes</td>
+</tr>
+<tr class="odd">
+<td><strong>SCAS (any weights)</strong></td>
+<td>Yes {ratesci} <code>scoreci()</code></td>
+<td>No</td>
+<td>Yes: <code>%scoreci</code></td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="odds-ratio" class="level1">
+<h1>Odds Ratio</h1>
+<p>The table below provides an overview of findings from R &amp; SAS, for calculation of CIs for stratified OR with the MN method and selected alternatives.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 22%">
+<col style="width: 31%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Supported in R</th>
+<th>Supported in SAS PROC FREQ</th>
+<th>Supported with SAS macro</th>
+<th>Results Match</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>MN (MN weights)</strong></td>
+<td><p>Yes {ratesci} <code>scoreci()</code></p>
+<p>Yes {sasLM} <code>ORmn()</code></p></td>
+<td>No</td>
+<td>Yes: <code>%scoreci</code> (≥v0.3.0) with <code>weight=4</code></td>
+<td><code>sasLM::ORmn</code> is not the MN method: includes bias correction</td>
+</tr>
+<tr class="even">
+<td><strong>MN (MH or other weights)</strong></td>
+<td>Yes {ratesci} <code>scoreci()</code></td>
+<td>No</td>
+<td>Yes: <code>%scoreci</code></td>
+<td>Yes</td>
+</tr>
+<tr class="odd">
+<td><strong>SCAS (any weights)</strong></td>
+<td>Yes {ratesci} <code>scoreci()</code></td>
+<td>No</td>
+<td>Yes: <code>%scoreci</code></td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
 
 
 </section>

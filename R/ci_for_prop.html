@@ -102,7 +102,7 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-3308228c8dd8758377d43ff240d5d65d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-9a134331c0ed52055f99bbf4674413e7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -329,14 +329,14 @@ window.Quarto = {
 <p>The table below indicates which methods can be produced using each package. Methods are grouped by those that aim to achieve the nominal confidence interval on average, then the ‘exact’ and continuity adjusted methods that aim to achieve the nominal confidence level as a minimum.</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 17%">
-<col style="width: 11%">
-<col style="width: 11%">
-<col style="width: 11%">
-<col style="width: 11%">
-<col style="width: 11%">
-<col style="width: 11%">
-<col style="width: 11%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -496,8 +496,8 @@ window.Quarto = {
 <p>Most of these packages require just the number of events (numerator number of successes) &amp; total number of subjects (denominator) as an input dataset. The exception is {cardx}, which takes input data as one row per individual.</p>
 <p><strong>The {cardx} package</strong> includes a separate function for each method. Alternatively, you can use <code>cardx::ard_categorical_ci(data = act, variables = respn, method ='wilson')</code> for example. This invokes the code for the selected method but returns an analysis results dataset (ARD) format as the output.</p>
 <p><strong>The {PropCIs} package</strong> contains separate functions to produce CIs for various methods, including Blaker’s ‘exact’ method and Mid-P which aren’t available in {cardx} but are produced by SAS PROC FREQ. We found results agreed with SAS to the 5th decimal place. For methods given by both {PropCIs} and {cardx}, the results generally aligned to at least the 7th decimal place, but some methods (Wilson &amp; mid-P) are only output with 4 dps.</p>
-<p><strong>The {ratesci} package</strong> (<code>rateci()</code> function) produces a variety of CIs for a proportion - note, the current development version at <a href="https://github.com/petelaud/ratesci" class="uri">https://github.com/petelaud/ratesci</a> has added more methods compared to the CRAN release (v1.0.0). A CRAN update will be released in due course.</p>
-<p><strong>The {DescTools} package</strong> has a function <code>BinomCI()</code> that produces a wide selection of methods. It has</p>
+<p><strong>The {ratesci} package</strong> includes the <code>rateci()</code> function which produces a wide selection of CIs for a proportion - note, the methods for conservative coverage are obtained with the <code>cc</code> argument.</p>
+<p><strong>The {DescTools} package</strong> has a function <code>BinomCI()</code> that produces a variety of methods.</p>
 <p><strong>The {cicalc} package</strong> … [TBC]</p>
 <p><strong>In the {Hmisc} package,</strong> <code>binconf()</code> produces CIs using either the Clopper-Pearson, Wilson or Wald method. In this example (x=36 and n=154), the results match the cardx package.</p>
 <!--#
@@ -735,89 +735,7 @@ data:
 </section>
 <section id="stratified-score-methods" class="level1">
 <h1>Stratified Score methods</h1>
-<p>[To be moved to separate page for stratified analysis?]</p>
-<p>{cardx} also contains a function <code>proportion_ci_strat_wilson()</code> which calculates stratified Wilson CIs for unequal proportions<span class="citation" data-cites="yan2010"><sup><a href="#ref-yan2010" role="doc-biblioref">4</a></sup></span>, with or without continuity adjustment, using a combination of the CIs from each stratum. The default weights (not clearly documented) are presumably those described in the publication, which aim to minimise the weighted sum of the squared interval lengths. The function has the facility to specify other weights (such as proportional to stratum size, for example, or adjusted for known population weights). Examples shown use the <code>adcibc2</code> dataset, stratified by age group.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>actstrat <span class="ot">&lt;-</span> adcibc2 <span class="sc">|&gt;</span></span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(TRTP, AVAL, AGEGR1) <span class="sc">|&gt;</span></span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(TRTP <span class="sc">!=</span> <span class="st">"Placebo"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">respn =</span> <span class="fu">if_else</span>(AVAL <span class="sc">&gt;</span> <span class="dv">4</span>, <span class="dv">1</span>, <span class="dv">0</span>),</span>
-<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">agegrp =</span> <span class="fu">factor</span>(AGEGR1)</span>
-<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(respn, agegrp)</span>
-<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>actage <span class="ot">&lt;-</span> actstrat<span class="sc">$</span>agegrp</span>
-<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(actage, act2) <span class="sc">|&gt;</span></span>
-<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 6 × 3
-  actage act2      n
-  &lt;chr&gt;  &lt;chr&gt; &lt;int&gt;
-1 &lt;65    0        13
-2 &gt;80    0        32
-3 65-80  0        73
-4 &lt;65    1         4
-5 &gt;80    1        11
-6 65-80  1        21</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(actage) <span class="sc">|&gt;</span></span>
-<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 3 × 2
-  actage     n
-  &lt;chr&gt;  &lt;int&gt;
-1 &lt;65       17
-2 &gt;80       43
-3 65-80     94</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>cardx<span class="sc">::</span><span class="fu">proportion_ci_strat_wilson</span>(<span class="at">x =</span> act2, <span class="at">strata =</span> actage) <span class="sc">|&gt;</span></span>
-<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 3 × 8
-      N     n estimate conf.low conf.high conf.level weights method             
-  &lt;int&gt; &lt;int&gt;    &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;      &lt;dbl&gt;   &lt;dbl&gt; &lt;glue&gt;             
-1   154    36    0.234    0.174     0.307       0.95   0.113 Stratified Wilson …
-2   154    36    0.234    0.174     0.307       0.95   0.263 Stratified Wilson …
-3   154    36    0.234    0.174     0.307       0.95   0.623 Stratified Wilson …</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>cardx<span class="sc">::</span><span class="fu">proportion_ci_strat_wilson</span>(<span class="at">x =</span> act2, <span class="at">strata =</span> actage, <span class="at">weights =</span> <span class="fu">c</span>(<span class="dv">1</span><span class="sc">/</span><span class="dv">3</span>, <span class="dv">1</span><span class="sc">/</span><span class="dv">3</span>, <span class="dv">1</span><span class="sc">/</span><span class="dv">3</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 1 × 7
-      N     n estimate conf.low conf.high conf.level method                     
-  &lt;int&gt; &lt;int&gt;    &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;      &lt;dbl&gt; &lt;glue&gt;                     
-1   154    36    0.234    0.166     0.332       0.95 Stratified Wilson Confiden…</code></pre>
-</div>
-</div>
-<p>The {ratesci} package can also produce stratified Wilson or SCAS intervals (with or without continuity adjustment), though the underlying methodology is different - this version uses a stratified score function<span class="citation" data-cites="laud2017"><sup><a href="#ref-laud2017" role="doc-biblioref">2</a></sup></span> (analogous to the Miettinen-Nurminen formula for stratified risk difference) instead of constructing the interval from a CI calculated separately for each stratum. For stratified analysis, the <code>ratesci::scoreci()</code> function takes inputs in the form of vectors of the numerators and denominators per stratum. By default, weights are proportional to stratum size, but custom weights are also catered for using the <code>wt</code> argument. Arbitrary fixed weights are shown here to allow comparison with the {cardx} version.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>ratesci<span class="sc">::</span><span class="fu">scoreci</span>(<span class="at">x1 =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">21</span>, <span class="dv">11</span>), </span>
-<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>                 <span class="at">n1 =</span> <span class="fu">c</span>(<span class="dv">17</span>, <span class="dv">94</span>, <span class="dv">43</span>), </span>
-<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>                 <span class="at">contrast =</span> <span class="st">'p'</span>, </span>
-<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>                 <span class="at">skew =</span> <span class="cn">FALSE</span>, </span>
-<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>                 <span class="at">stratified =</span> <span class="cn">TRUE</span>)<span class="sc">$</span>estimates <span class="sc">|&gt;</span></span>
-<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 1 × 6
-  lower   est upper level p1hat p1mle
-  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
-1 0.174 0.234 0.307  0.95 0.234 0.234</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>ratesci<span class="sc">::</span><span class="fu">scoreci</span>(<span class="at">x1 =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">21</span>, <span class="dv">11</span>), </span>
-<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>                 <span class="at">n1 =</span> <span class="fu">c</span>(<span class="dv">17</span>, <span class="dv">94</span>, <span class="dv">43</span>), </span>
-<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>                 <span class="at">wt =</span> <span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>), </span>
-<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>                 <span class="at">contrast =</span> <span class="st">'p'</span>, </span>
-<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>                 <span class="at">skew =</span> <span class="cn">FALSE</span>, </span>
-<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>                 <span class="at">stratified =</span> <span class="cn">TRUE</span>)<span class="sc">$</span>estimates <span class="sc">|&gt;</span></span>
-<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 1 × 6
-  lower   est upper level p1hat p1mle
-  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
-1 0.164 0.238 0.332  0.95 0.238 0.238</code></pre>
-</div>
-</div>
+<p>See <a href="https://psiaims.github.io/CAMIS/R/ci_for_prop_stratified.html">this page</a> for details of methods for estimating a single proportion from stratified datasets.</p>
 </section>
 <section id="references" class="level1">
 
@@ -835,9 +753,6 @@ data:
 </div>
 <div id="ref-brown2001" class="csl-entry" role="listitem">
 <div class="csl-left-margin">3. </div><div class="csl-right-inline">Brown, L. D., Cai, T. T. &amp; DasGupta, A. <a href="https://doi.org/10.1214/ss/1009213286">Interval estimation for a binomial proportion</a>. <em>Statistical Science</em> <strong>16</strong>, (2001).</div>
-</div>
-<div id="ref-yan2010" class="csl-entry" role="listitem">
-<div class="csl-left-margin">4. </div><div class="csl-right-inline">Yan, X. &amp; Su, X. G. <a href="https://doi.org/10.1198/sbr.2009.0049">Stratified wilson and newcombe confidence intervals for multiple binomial proportions</a>. <em>Statistics in Biopharmaceutical Research</em> <strong>2</strong>, 329–335 (2010).</div>
 </div>
 </div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
