@@ -152,7 +152,6 @@ Similarly for relrisk, although the output does not state that the RR is calcula
 SAS output often rounds to 3 or 4 decimal places in the output window, however the full values can be obtained using SAS ODS statements.
 
 ``` sas
-
 ****************************;
 *** Risk Difference examples;
 ****************************;
@@ -227,6 +226,7 @@ run;
 knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRDCI_ExactAM.png")
 ```
 
+
 ``` sas
 *** MN and SCAS methods from %SCORECI macro;
 *** First manipulate the data to a form for input to the macro;
@@ -234,7 +234,7 @@ proc tabulate data=adcibc2 out=tab2;
  class trt resp;
  table (resp all),trt;
 run;
-data ds(keep = n1 n0 e1 e0);
+data ds1(keep = n1 n0 e1 e0);
  set tab2;
  by _page_;
  retain n1 n0 e1 e0;
@@ -254,23 +254,44 @@ data ds(keep = n1 n0 e1 e0);
  if last._page_ then output;
 run;
 
-*** Miettinen-Nurminen CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds, stratify=FALSE, skew=FALSE);
+*** %SCORECI macro from https://github.com/petelaud/ratesci-sas;
+*** Miettinen-Nurminen CI;
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = FALSE, 
+         bcf = TRUE, 
+         converge = 1E-4);
 
-*** Mee Asymptotic Score CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds, stratify=FALSE, skew=FALSE, bcf=FALSE);
+*** Mee Asymptotic Score CI;
+%scoreci(ds = ds1, 
+        stratify = FALSE, 
+        skew = FALSE, 
+        bcf = FALSE, 
+        converge = 1E-4);
 
-*** SCAS CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds, stratify=FALSE);
+*** SCAS CI;
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = TRUE, 
+         bcf = TRUE, 
+         converge = 1E-4);
+```
 
-*** Farrington-Manning NI test (p=0.0248) contradicts MN interval (LCL < -0.036);
-*** (Arbitrary NI margin of -0.036 used for illustration)
+Selected relevant parts of the `%SCORECI` output are shown below.
+
+```{r}
+#| echo: false
+#| fig-align: center 
+#| out-width: 50% 
+knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRDCI_scoreci.png")
+```
+
+``` sas
+*** SAS's Farrington-Manning NI test (p=0.0248) contradicts MN interval (LCL < -0.036);
+*** (Arbitrary NI margin of -0.036 used for illustration);
 proc freq data=adcibc2 order=data;
    table trt*resp / riskdiff(CL=mn noninf margin=0.036 method=score);  
 run;
-
-*** Miettinen-Nurminen CI with consistent NI test: PVAL_R > 0.025; 
-%scoreci(ds, stratify=FALSE, skew=FALSE, delta=-0.036);
 ```
 
 ```{r}
@@ -281,7 +302,22 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRDNonInf.png")
 ```
 
 ``` sas
+*** Miettinen-Nurminen CI with consistent NI test: PVAL_R > 0.025; 
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = FALSE, 
+         delta = -0.0360, 
+         converge = 1E-4);
+```
 
+```{r}
+#| echo: false
+#| fig-align: center 
+#| out-width: 75% 
+knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRDCI_scorecinoninf.png")
+```
+
+``` sas
 ****************************;
 *** Relative risk examples;
 ****************************;
@@ -305,7 +341,6 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRRCI_Koopman.png"
 ```
 
 ``` sas
-
 *** Exact method (Chan-Zhang); 
 proc freq data=adcibc2 order=data;
    exact relrisk;     
@@ -336,7 +371,6 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRRCI_ExactSS.png"
 ```
 
 ``` sas
-
 *** 2-sided exact (Agresti-Min) method; 
 proc freq data=adcibc2 order=data;
    exact relrisk (method=score2);     
@@ -352,13 +386,38 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRRCI_ExactAM.png"
 ```
 
 ``` sas
+*** %SCORECI macro from https://github.com/petelaud/ratesci-sas;
+*** Miettinen-Nurminen Asymptotic Score CI 
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = FALSE, 
+         bcf = TRUE, 
+         contrast = RR, 
+         converge = 1E-4);
 
-*** Miettinen-Nurminen Asymptotic Score CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds, stratify=FALSE, skew=FALSE, contrast=RR);
-*** Koopman Asymptotic Score CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds, stratify=FALSE, skew=FALSE, bcf=FALSE, contrast=RR);
-*** SCAS CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds, stratify=FALSE, contrast=RR);
+*** Koopman Asymptotic Score CI;
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = FALSE, 
+         bcf = FALSE, 
+         contrast = RR, 
+         converge = 1E-4);
+
+*** SCAS CI;
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         skew = TRUE, 
+         bcf = TRUE, 
+         contrast = RR, 
+         converge = 1E-4);
+```
+Selected relevant parts of the `%SCORECI` output are shown below.
+
+```{r}
+#| echo: false
+#| fig-align: center 
+#| out-width: 60% 
+knitr::include_graphics("../images/ci_for_prop/binomial_2sampleRRCI_scoreci.png")
 ```
 
 ``` sas
@@ -385,7 +444,6 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleORCI_ScoreN.png")
 ```
 
 ``` sas
-
 *** 'exact' method; 
 proc freq data=adcibc2 order=data;
    exact or;     
@@ -401,11 +459,33 @@ knitr::include_graphics("../images/ci_for_prop/binomial_2sampleORCI_Exact.png")
 ```
 
 ``` sas
-
+*** %SCORECI macro from https://github.com/petelaud/ratesci-sas;
 *** Miettinen-Nurminen CI;
-%scoreci(ds, stratify=FALSE, skew=FALSE, orbias=FALSE, contrast=OR);
-*** SCAS CI - macro from https://github.com/petelaud/ratesci-sas;
-%scoreci(ds, stratify=FALSE, contrast=OR);
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         orbias = FALSE, 
+         skew = FALSE, 
+         bcf = TRUE, 
+         contrast = OR, 
+         converge = 1E-4);
+
+*** SCAS CI;
+%scoreci(ds = ds1, 
+         stratify = FALSE, 
+         orbias = TRUE,
+         skew = TRUE, 
+         bcf = TRUE, 
+         contrast = OR, 
+         converge = 1E-4);
 ```
+Selected relevant parts of the `%SCORECI` output are shown below.
+
+```{r}
+#| echo: false
+#| fig-align: center 
+#| out-width: 75% 
+knitr::include_graphics("../images/ci_for_prop/binomial_2sampleORCI_scoreci.png")
+```
+
 
 # References
