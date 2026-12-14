@@ -268,6 +268,13 @@ window.Quarto = {
   <li><a href="#example-code-for-desctools" id="toc-example-code-for-desctools" class="nav-link" data-scroll-target="#example-code-for-desctools">Example code for {DescTools}</a></li>
   <li><a href="#example-code-for-ratesci" id="toc-example-code-for-ratesci" class="nav-link" data-scroll-target="#example-code-for-ratesci">Example code for {ratesci}</a></li>
   <li><a href="#example-code-for-contingencytables" id="toc-example-code-for-contingencytables" class="nav-link" data-scroll-target="#example-code-for-contingencytables">Example code for {contingencytables}</a></li>
+  <li><a href="#exact-methods" id="toc-exact-methods" class="nav-link" data-scroll-target="#exact-methods">‘Exact’ Methods</a>
+  <ul class="collapse">
+  <li><a href="#example-code-for-exact" id="toc-example-code-for-exact" class="nav-link" data-scroll-target="#example-code-for-exact">Example code for {Exact}</a></li>
+  <li><a href="#example-code-for-exact2x2" id="toc-example-code-for-exact2x2" class="nav-link" data-scroll-target="#example-code-for-exact2x2">Example code for {exact2x2}</a></li>
+  <li><a href="#example-code-for-tern" id="toc-example-code-for-tern" class="nav-link" data-scroll-target="#example-code-for-tern">Example code for {tern}</a></li>
+  <li><a href="#example-code-for-exactcidiff" id="toc-example-code-for-exactcidiff" class="nav-link" data-scroll-target="#example-code-for-exactcidiff">Example code for {ExactCIdiff}</a></li>
+  </ul></li>
   </ul></li>
   <li><a href="#relative-risk" id="toc-relative-risk" class="nav-link" data-scroll-target="#relative-risk">Relative Risk</a>
   <ul class="collapse">
@@ -342,7 +349,7 @@ window.Quarto = {
 </section>
 <section id="packages" class="level1">
 <h1>Packages</h1>
-<p>The table below indicates which methods can be produced using each package, for each contrast. Methods are grouped by those that aim to achieve the nominal confidence interval on average, then the ‘exact’ and continuity adjusted methods that aim to achieve the nominal confidence level as a minimum. {ExactCIdiff} appears to be the only package offering an ‘exact’ method for RD, but run times can be prohibitively long, and it is not clear which of the SAS ‘exact’ methods it matches with, if any.</p>
+<p>The table below indicates which methods can be produced using each package, for each contrast. Methods are grouped by those that aim to achieve the nominal confidence interval on average, then the ‘exact’ and continuity adjusted methods that aim to achieve the nominal confidence level as a minimum. ‘Exact’ methods for RD are covered <a href="#exact-methods">below</a>: {Exact} reproduces all three SAS ‘exact’ intervals, {exact2x2} reproduces the SAS <code>METHOD=SCORE</code> and <code>METHOD=SCORE2</code> intervals, and {tern} reproduces <code>METHOD=NOSCORE</code>. {ExactCIdiff} also offers an ‘exact’ method for RD, but run times can be prohibitively long.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 12%">
@@ -799,6 +806,153 @@ Miettinen-Nurminen asymptotic score -0.0361 to  0.1775   0.214
 </div>
 </div>
 </section>
+<section id="exact-methods" class="level2">
+<h2 class="anchored" data-anchor-id="exact-methods">‘Exact’ Methods</h2>
+<p>SAS PROC FREQ offers three ‘exact’ unconditional methods for RD with the <code>EXACT RISKDIFF</code> statement (see the <a href="../SAS/ci_for_2indep_prop.html">SAS page</a>): Chan-Zhang (<code>METHOD=SCORE</code>, the default), Santner-Snell (<code>METHOD=NOSCORE</code>) and Agresti-Min (<code>METHOD=SCORE2</code>). Each of them can be reproduced in R:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>SAS option</th>
+<th>R functions</th>
+<th>95% CI in SAS for this example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>METHOD=SCORE</code> (Chan-Zhang)</td>
+<td><code>Exact::exact.test(method = "z-pooled", tsmethod = "central")</code>; <code>exact2x2::uncondExact2x2(method = "score")</code></td>
+<td>(-0.0400, 0.1793)</td>
+</tr>
+<tr class="even">
+<td><code>METHOD=SCORE2</code> (Agresti-Min)</td>
+<td><code>Exact::exact.test(method = "z-pooled", tsmethod = "square")</code>; <code>exact2x2::uncondExact2x2(method = "score", tsmethod = "square")</code></td>
+<td>(-0.0371, 0.1821)</td>
+</tr>
+<tr class="odd">
+<td><code>METHOD=NOSCORE</code> (Santner-Snell)</td>
+<td><code>Exact::exact.test(method = "santner and snell")</code>; <code>tern::prop_diff_uncond_exact()</code></td>
+<td>(-0.0620, 0.2159)</td>
+</tr>
+</tbody>
+</table>
+<section id="example-code-for-exact" class="level3">
+<h3 class="anchored" data-anchor-id="example-code-for-exact">Example code for {Exact}</h3>
+<p><code>Exact::exact.test()</code> gives all three SAS intervals with <code>conf.int = TRUE</code>. It takes a 2x2 table with the groups in rows, and the interval is for the first row minus the second, so the active group goes first. <code>method = "z-pooled"</code> uses the score statistic, with <code>tsmethod = "central"</code> for two one-sided tests (Chan-Zhang) or <code>tsmethod = "square"</code> for a single two-sided test (Agresti-Min), while <code>method = "santner and snell"</code> uses the unstandardised difference. The Chan-Zhang and Agresti-Min intervals match SAS to four decimals. The Santner-Snell interval is (-0.06207, 0.21588), so the lower limit rounds to -0.0621 rather than the SAS value of -0.0620. The three calls take about 50 seconds in total for this example.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>tab_exact <span class="ot">&lt;-</span> <span class="fu">matrix</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(x[<span class="dv">1</span>], n[<span class="dv">1</span>] <span class="sc">-</span> x[<span class="dv">1</span>], x[<span class="dv">2</span>], n[<span class="dv">2</span>] <span class="sc">-</span> x[<span class="dv">2</span>]),</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">nrow =</span> <span class="dv">2</span>,</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">byrow =</span> <span class="cn">TRUE</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Chan-Zhang, as SAS METHOD=SCORE</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>Exact<span class="sc">::</span><span class="fu">exact.test</span>(</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  tab_exact,</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"z-pooled"</span>,</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">tsmethod =</span> <span class="st">"central"</span>,</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf.int =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">to.plot =</span> <span class="cn">FALSE</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>conf.int</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] -0.0400022  0.1792786
+attr(,"conf.level")
+[1] 0.95</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Agresti-Min, as SAS METHOD=SCORE2</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>Exact<span class="sc">::</span><span class="fu">exact.test</span>(</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  tab_exact,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"z-pooled"</span>,</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">tsmethod =</span> <span class="st">"square"</span>,</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf.int =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">to.plot =</span> <span class="cn">FALSE</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>conf.int</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] -0.0370625  0.1821011
+attr(,"conf.level")
+[1] 0.95</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Santner-Snell, as SAS METHOD=NOSCORE</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>Exact<span class="sc">::</span><span class="fu">exact.test</span>(</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  tab_exact,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"santner and snell"</span>,</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">tsmethod =</span> <span class="st">"central"</span>,</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf.int =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">to.plot =</span> <span class="cn">FALSE</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>conf.int</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] -0.0620655  0.2158782
+attr(,"conf.level")
+[1] 0.95</code></pre>
+</div>
+</div>
+</section>
+<section id="example-code-for-exact2x2" class="level3">
+<h3 class="anchored" data-anchor-id="example-code-for-exact2x2">Example code for {exact2x2}</h3>
+<p><code>uncondExact2x2()</code> estimates <span class="math inline">\(p_2 - p_1\)</span> for the arguments <code>x1, n1, x2, n2</code>, so the placebo group is given first to obtain the difference active minus placebo. With the default <code>tsmethod = "central"</code> the interval inverts two one-sided score tests (Chan-Zhang), while <code>tsmethod = "square"</code> inverts a single two-sided score test (Agresti-Min). Each call takes about 20 seconds for this example.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Chan-Zhang, as SAS METHOD=SCORE</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>exact2x2<span class="sc">::</span><span class="fu">uncondExact2x2</span>(</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">2</span>],</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">2</span>],</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">1</span>],</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">1</span>],</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"score"</span>,</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf.int =</span> <span class="cn">TRUE</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>conf.int</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] -0.0399784  0.1792754
+attr(,"conf.level")
+[1] 0.95</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Agresti-Min, as SAS METHOD=SCORE2</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>exact2x2<span class="sc">::</span><span class="fu">uncondExact2x2</span>(</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">2</span>],</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">2</span>],</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">1</span>],</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">1</span>],</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">"score"</span>,</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">tsmethod =</span> <span class="st">"square"</span>,</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf.int =</span> <span class="cn">TRUE</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>conf.int</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] -0.0371437  0.1821374
+attr(,"conf.level")
+[1] 0.95</code></pre>
+</div>
+</div>
+<p>The option <code>method = "simple"</code> (based on the unstandardised difference) gives a narrower interval for this example, (-0.0587, 0.2146), so it does not reproduce SAS <code>METHOD=NOSCORE</code>; {tern} is used for that below.</p>
+</section>
+<section id="example-code-for-tern" class="level3">
+<h3 class="anchored" data-anchor-id="example-code-for-tern">Example code for {tern}</h3>
+<p><code>tern::prop_diff_uncond_exact()</code> gives the Santner-Snell interval, as SAS <code>METHOD=NOSCORE</code>. Versions of {tern} before 0.9.13 could give a narrower interval because tied tables were excluded from the tails (see <a href="https://github.com/pharmaverse/tern/issues/1539">tern#1539</a>). {tern} is not part of the CAMIS environment, so the code is not run here; with {tern} 0.9.13 it returns (-0.0620, 0.2159).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>tern<span class="sc">::</span><span class="fu">prop_diff_uncond_exact</span>(</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">rsp =</span> indat1<span class="sc">$</span>respn <span class="sc">==</span> <span class="dv">1</span>,</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">grp =</span> <span class="fu">factor</span>(indat1<span class="sc">$</span>trt, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"PBO"</span>, <span class="st">"ACT"</span>)),</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf_level =</span> <span class="fl">0.95</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>diff_ci</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="example-code-for-exactcidiff" class="level3">
+<h3 class="anchored" data-anchor-id="example-code-for-exactcidiff">Example code for {ExactCIdiff}</h3>
+<p><code>ExactCIdiff::BinomCI()</code> implements a different ‘exact’ method. For the small example in <a href="https://github.com/pharmaverse/tern/issues/1539">tern#1539</a> (7/15 vs 5/15) it gives the same interval as SAS <code>METHOD=NOSCORE</code>, but for this example it did not finish within 10 minutes, so the code is not run here.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>ExactCIdiff<span class="sc">::</span><span class="fu">BinomCI</span>(</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf.level =</span> <span class="fl">0.95</span>,</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">CItype =</span> <span class="st">"Two.sided"</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>ExactCI</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
 </section>
 <section id="relative-risk" class="level1">
 <h1>Relative Risk</h1>
@@ -807,17 +961,17 @@ Miettinen-Nurminen asymptotic score -0.0361 to  0.1775   0.214
 <section id="example-code-for-desctools-1" class="level3">
 <h3 class="anchored" data-anchor-id="example-code-for-desctools-1">Example code for {DescTools}</h3>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>DescTools<span class="sc">::</span><span class="fu">BinomRatioCI</span>(</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf.level =</span> <span class="fl">0.95</span>,</span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">sides =</span> <span class="fu">c</span>(<span class="st">"two.sided"</span>),</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="fu">c</span>(<span class="st">"katz.log"</span>, <span class="st">"adj.log"</span>, <span class="st">"bailey"</span>, <span class="st">"koopman"</span>, <span class="st">"noether"</span>, </span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>                        <span class="st">"sinh-1"</span>, <span class="st">"boot"</span>)</span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>(<span class="at">rownames =</span> <span class="st">"Method"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>DescTools<span class="sc">::</span><span class="fu">BinomRatioCI</span>(</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf.level =</span> <span class="fl">0.95</span>,</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">sides =</span> <span class="fu">c</span>(<span class="st">"two.sided"</span>),</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">method =</span> <span class="fu">c</span>(<span class="st">"katz.log"</span>, <span class="st">"adj.log"</span>, <span class="st">"bailey"</span>, <span class="st">"koopman"</span>, <span class="st">"noether"</span>, </span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>                        <span class="st">"sinh-1"</span>, <span class="st">"boot"</span>)</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as_tibble</span>(<span class="at">rownames =</span> <span class="st">"Method"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 7 × 4
   Method     est lwr.ci upr.ci
@@ -828,22 +982,22 @@ Miettinen-Nurminen asymptotic score -0.0361 to  0.1775   0.214
 4 koopman    1.5  0.849   2.73
 5 noether    1.5  0.610   2.39
 6 sinh-1     1.5  0.836   2.69
-7 boot       1.5  0.867   3.08</code></pre>
+7 boot       1.5  0.875   3   </code></pre>
 </div>
 </div>
 </section>
 <section id="example-code-for-ratesci-1" class="level3">
 <h3 class="anchored" data-anchor-id="example-code-for-ratesci-1">Example code for {ratesci}</h3>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Selected methods for proximate coverage</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>ratesci<span class="sc">::</span><span class="fu">rrci</span>(</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">level =</span> <span class="fl">0.95</span>,</span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">precis =</span> <span class="dv">6</span></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>estimates </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Selected methods for proximate coverage</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>ratesci<span class="sc">::</span><span class="fu">rrci</span>(</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">level =</span> <span class="fl">0.95</span>,</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">precis =</span> <span class="dv">6</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>estimates </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>, , 36/154 vs 12/77
 
@@ -862,15 +1016,15 @@ Adjusted log       0.818876 1.5 2.61996</code></pre>
 <section id="example-code-for-gsdesign" class="level3">
 <h3 class="anchored" data-anchor-id="example-code-for-gsdesign">Example code for {gsDesign}</h3>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Miettinen-Nurminen</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>gsDesign<span class="sc">::</span><span class="fu">ciBinomial</span>(</span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">scale =</span> <span class="st">'rr'</span>, </span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">adj =</span> <span class="dv">1</span></span>
-<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Miettinen-Nurminen</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>gsDesign<span class="sc">::</span><span class="fu">ciBinomial</span>(</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">scale =</span> <span class="st">'rr'</span>, </span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">adj =</span> <span class="dv">1</span></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>     lower   upper
 1 0.848245 2.73227</code></pre>
@@ -880,7 +1034,7 @@ Adjusted log       0.818876 1.5 2.61996</code></pre>
 <section id="example-code-for-contingencytables-1" class="level3">
 <h3 class="anchored" data-anchor-id="example-code-for-contingencytables-1">Example code for {contingencytables}</h3>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>contingencytables<span class="sc">::</span><span class="fu">the_2x2_table_CIs_ratio</span>(<span class="at">n =</span> tab2x2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>contingencytables<span class="sc">::</span><span class="fu">the_2x2_table_CIs_ratio</span>(<span class="at">n =</span> tab2x2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Estimate of pi_1: 36 / 154 = 0.234
 Estimate of pi_2: 12 / 77 = 0.156
@@ -906,15 +1060,15 @@ Koopman asymptotic score              0.849 to  2.729    1.167
 <section id="example-code-for-ratesci-2" class="level3">
 <h3 class="anchored" data-anchor-id="example-code-for-ratesci-2">Example code for {ratesci}</h3>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Selected methods for proximate coverage</span></span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>ratesci<span class="sc">::</span><span class="fu">orci</span>(</span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
-<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
-<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">level =</span> <span class="fl">0.95</span>,</span>
-<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">precis =</span> <span class="dv">6</span></span>
-<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>estimates </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Selected methods for proximate coverage</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>ratesci<span class="sc">::</span><span class="fu">orci</span>(</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">level =</span> <span class="fl">0.95</span>,</span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">precis =</span> <span class="dv">6</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>estimates </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>, , 36/154 vs 12/77
 
@@ -933,15 +1087,15 @@ Gart adjusted logit          0.821219 1.65254 2.62925</code></pre>
 <section id="example-code-for-gsdesign-1" class="level3">
 <h3 class="anchored" data-anchor-id="example-code-for-gsdesign-1">Example code for {gsDesign}</h3>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Miettinen-Nurminen</span></span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>gsDesign<span class="sc">::</span><span class="fu">ciBinomial</span>(</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
-<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">scale =</span> <span class="st">'or'</span>, </span>
-<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">adj =</span> <span class="dv">1</span></span>
-<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Miettinen-Nurminen</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>gsDesign<span class="sc">::</span><span class="fu">ciBinomial</span>(</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">scale =</span> <span class="st">'or'</span>, </span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">adj =</span> <span class="dv">1</span></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>     lower   upper
 1 0.810255 3.36353</code></pre>
@@ -952,7 +1106,7 @@ Gart adjusted logit          0.821219 1.65254 2.62925</code></pre>
 <h3 class="anchored" data-anchor-id="example-code-for-contingencytables-2">Example code for {contingencytables}</h3>
 <p>Note there was an error in the {contingencytables} package v3.1.0 for the MOVER-W (“MOVER-R Wilson”) method, which has been fixed in v3.1.1.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>contingencytables<span class="sc">::</span><span class="fu">the_2x2_table_CIs_OR</span>(<span class="at">n =</span> tab2x2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>contingencytables<span class="sc">::</span><span class="fu">the_2x2_table_CIs_OR</span>(<span class="at">n =</span> tab2x2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Estimate of pi_1: 36 / 154 = 0.234
 Estimate of pi_2: 12 / 77 = 0.156
@@ -984,17 +1138,17 @@ Baptista-Pike mid-P                    0.796 to  3.326    1.430
 <section id="example-code-for-ratesci-3" class="level3">
 <h3 class="anchored" data-anchor-id="example-code-for-ratesci-3">Example code for {ratesci}</h3>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Selected methods for conservative coverage</span></span>
-<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Using the conventional 0.5</span></span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>ratesci<span class="sc">::</span><span class="fu">rdci</span>(</span>
-<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
-<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
-<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
-<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
-<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">level =</span> <span class="fl">0.95</span>,</span>
-<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">cc =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">precis =</span> <span class="dv">6</span></span>
-<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>estimates </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Selected methods for conservative coverage</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Using the conventional 0.5</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>ratesci<span class="sc">::</span><span class="fu">rdci</span>(</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">level =</span> <span class="fl">0.95</span>,</span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">cc =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">precis =</span> <span class="dv">6</span></span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>estimates </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>, , 36/154 vs 12/77
 
@@ -1010,16 +1164,16 @@ Hauck-Anderson        -0.034150 0.077922 0.189994</code></pre>
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Using an intermediate adjustment of magnitude 0.25</span></span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>ratesci<span class="sc">::</span><span class="fu">rdci</span>(</span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
-<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
-<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
-<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">level =</span> <span class="fl">0.95</span>,</span>
-<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">cc =</span> <span class="fl">0.25</span>,</span>
-<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">precis =</span> <span class="dv">6</span></span>
-<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>estimates </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Using an intermediate adjustment of magnitude 0.25</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>ratesci<span class="sc">::</span><span class="fu">rdci</span>(</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">x1 =</span> x[<span class="dv">1</span>],</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n1 =</span> n[<span class="dv">1</span>],</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">x2 =</span> x[<span class="dv">2</span>],</span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">n2 =</span> n[<span class="dv">2</span>],</span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">level =</span> <span class="fl">0.95</span>,</span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">cc =</span> <span class="fl">0.25</span>,</span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">precis =</span> <span class="dv">6</span></span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a>)<span class="sc">$</span>estimates </span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>, , 36/154 vs 12/77
 
