@@ -1,6 +1,5 @@
 ---
 title: "PHUSE_Paper"
-format: pdf
 ---
 
 ### **Paper AI24**
@@ -27,22 +26,117 @@ CAMIS is exploring an agentic AI framework that leverages CAMIS repo as a specia
 
 *The introduction explains the purpose and scope of your paper and provides readers with any general information they need to understand your paper.*
 
-## (HEADER 1)
+## SKILLS
 
-*This is a main topic in the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. If you need to include source code: data one; set two; if mix(var1, var2) \> 0 then do; Continuation of body -- after source code.*
+Skill definitions typically help AI harnesses like Claude, Gemini or Posit Assistant to do specific tasks. They are simple markdown documents containing instructions for the AI, but can also include subfolders with references, code templates and other information. At the top of each Skill definition there is a header portion that specifies "trigger" words, synonyms and phrases that help the AI decide whether the Skill is appropriate to the question or task being actioned by the user. Skills work through "progressive disclosure" where the metadata of the Skill is read first - "is this skill appropriate to the task?" - then the Skill definition is read, and if the Skill definition refers to supporting reference documentation or code then the AI will open those references as needed. This allows us to define "key things to know" initially, but then open out into supporting documentation on an "as needed" basis, rather than loading everything up front.
 
-### SUBHEAD (HEADER 2)
+We define one Skill for each statistical methodology listed in CAMIS. This means that each Skill definition can be quite specific about the code, options and arguments, pitfalls and gotchas for each methodology and prevents any one Skill from growing too large. It's generally better for Skills to be more focussed than broad and vague: remember we are providing information to the LLM and AI to help answer a specific question.
 
-*This is a subtopic for the above. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body. This is the paper body.*
+### WHY SKILLS? WHY NOT AI CHAT AGENTS OR MCP?
 
-*If you need to include source code:*
+Before developing these CAMIS Skill definitions we considered writing an AI Agent or Model Context Protocol (MCP) for CAMIS. But developing and deploying an agent puts the advice into a "black box" where the underlying documentation and processes are not visible to the user. The advantage of Skill definitions is that they are simple markdown documents, and reference resources are simple to lookup, consult and read if the user wants to fully understand the background. This transparency makes them ideal for this case where we want to ***assist*** the statistician or statistical programmer and do so through building trust. In many ways, the LLM models here are "simply" reading the documentation and filtering to get to the advice that pertains to the question. The documentation is still there in its entirety if you want to consult it.
 
-```         
-data one;
-set two;
-if mix(var1, var2) \> 0 then do;
-Continuation of body -- after source code.
+### SKILL DEFINITION STRUCTURE
+
+#### The YAML header
+
+Since the AI harness will work through the skill by "progressive disclosure", we need to ensure that the structure of the Skill puts critical information up front. Each skill starts with the YAML header. Here is an example for the MMRM method:
+
+---
+name: mmrm
+description: Use when the user asks about MMRM, longitudinal repeated-measures models or comparing MMRM results against SAS PROC MIXED/GLIMMIX. Synonyms include repeated measures mixed models, longitudinal analysis.
+---
+
+As discussed above, the `description` field describes what the Skill does, but also provides trigger words and phrases that the AI harness uses to decide when to call this skill.
+
+#### Preferred approach
+
+We then follow this with the body of the Skill definition. We have chosen to have a section called "Preferred Approach" at the top of the definition, so that the AI harness will read this first. This is where an organisation could define its own preferred packages, functions, options. CAMIS doesn't typically "pick one" preferred method, but compares and contrasts different approaches.
+
+``` markdown
+## Preferred approach
+Use `mmrm` package for MMRM modeling in R. It is actively maintained, has a clear API, and is designed to match SAS PROC MIXED/GLIMMIX results. It supports unstructured, Toeplitz, AR1, compound symmetry, ante-dependence, and spatial exponential covariance structures, as well as Kenward-Roger and Satterthwaite degrees of freedom. 
+Use `emmeans` to get least-squares means and contrasts. 
+Use `broom` functions `tidy`, `glance` to tidy results.
+
+Prefer using `mmrm_control` explicitly to set optimizer and convergence control parameters, rather than `method` and `vcov` arguments within the function call. 
+
+To match SAS results for Kenward-Roger method, set `mmrm_control(method = "Kenward-Roger", vcov = "Kenward-Roger-Linear")`.
 ```
+
+#### Gotchas / Key points
+
+Skill definitions written for other purposes typically have a "Gotchas" section where the Skill definition writer places edge cases or notes how to resolve issues when things might go wrong. In our CAMIS Skill definition we want to highlight key areas where statistical software approaches may differ.
+
+``` markdown
+### Always include in "how do I fit MMRM" answers
+Even for general how-to questions (no SAS comparison requested), always mention:
+- **Factor reference levels**: `mmrm` uses R's default (first factor level) as the reference. Set it explicitly with `factor()`/`relevel()` and match it to SAS (SAS uses the last level by default) so coefficients and contrasts are comparable.
+- **LS-means adjustment**: `emmeans` LS means can differ from SAS `LSMEANS ... / OBSMARGINS AT MEANS` because SAS computes covariate means from all input rows, including those with missing outcomes. Explain that `emmeans` can be adjusted (e.g. via the `at` argument or `weights`) to reproduce this, and point to [references/mmrm_public_example.md](references/mmrm_public_example.md) section `## The SAS vs. R LS-Means Discrepancy`.
+```
+
+#### Retrieve documentation
+
+Modern LLM models are now much better at retrieving information from webpage URLs, so we can simply point the Skill at the CAMIS website to pick up methodology pages:
+
+``` markdown
+### CAMIS documentation
+CAMIS documentation on MMRM is available across these three locations:
+- For an explanation of implementation in R: https://psiaims.github.io/CAMIS/R/mmrm.html 
+- For an explanation of implementation in SAS: https://psiaims.github.io/CAMIS/SAS/mmrm.html
+- Comparison between SAS and R: https://psiaims.github.io/CAMIS/Comp/r-sas_mmrm.html
+```
+
+Using the `{btw}` package, we can retrieve package and function documentation for the package version loaded. This means that reference documents and installed version never drift apart:
+
+``` markdown
+### MMRM package documentation
+btw_tool_docs_available_vignettes("mmrm")
+btw_tool_docs_vignette(package_name = "mmrm", vignette = "introduction")
+```
+
+Skill definitions can also point to additional reference documentation stored in the `/references` folder underneath the Skill folder.
+
+``` markdown
+### When comparing results between different software
+Read [references/comparison-guidance.md](references/comparison-guidance.md) first. 
+```
+
+In this case the `comparison-guidance.md` file helps statisticians and statistical programmers understand differences between implementations. We can provide more specific guidance in these additional reference materials, and they are only referenced, "read" and presented if applicable to the question at hand. So if the user only wants basic information as a "reminder", these documents may not be referenced, and AI token usage is reduced as a consequence.
+
+### SKILLS IN THE CONTEXT OF CAMIS - USE CASES
+
+- A statistician is writing a Statistical Analysis Plan (SAP) and wants information on what to specify within the SAP to characterize the planned analysis with appropriate level of detail to be agnostic to the software used for analysis.
+
+- A statistical programmer is performing QC for an analysis originally programmed in SAS but is using R for QC. They want to be able to specify options and arguments for R functions so that the analysis will match the original from SAS.
+
+- Statisticians and Statistical Programmers are moving from one language to another and need "just in time" training to understand differences, how these arise and how to reconcile any differences.
+
+### SKILLS IN THE CONTEXT OF CAMIS - MANY PURPOSES, SAME DEFINITIONS
+
+The information on the CAMIS website is well placed to address all of the Use Cases defined above. But what would be ideal is if the information from CAMIS was available through AI tools at the moment that the statistician or statistical programmer needed them - within the word processor where they are writing the SAP; within the Integrated Development Environment (IDE) where they are performing the QC; alongside training examples so that they can learn via the AI tool while they perform hands-on with data.
+
+In setting up the Skill definitions for CAMIS we're trying to address all of the Use Cases above - augmenting the CAMIS information (from the website) with additional reference material including help documentation for the functions, packages and procedures used, background methodological information and training material. The Skill definition ensures that these trusted reference resources are the primary source of information, and we can provide feedback to the user ***where*** in the reference resources the answer comes from. We have also specified within the Skill definition that if the answer comes from sources outside these references then the response should indicate that clearly.
+
+Using help files, vignettes and package / procedure documentation as references means that code produced as part of the conversation has the best chance of running without errors, since argument and option names are checked against the documentation. We can use website URLs for reference material e.g. the CAMIS website or SAS PROC documentation, but we can also use packages like `{btw}` to retrieve R documentation and help. The latter is particularly helpful because it retrieves documentation for the versions ***installed***, which may differ from the latest, greatest available via CRAN or on package websites.
+
+Statisticians typically work on a drug project for a period of time, becoming familiar with the clinical response measurements, how these are measured and evaluated. But this focus on a particular set of outcomes means that statisticians typically do not need to know ***all*** possible statistical methodologies to the same depth, although they are likely to have come across these in their statistical training and education. If we trained statisticians on "statistical methods with R" it would be a mammoth task, and one where the bulk of the training material would not be immediately applicable for most statisticians. For that reason, providing "just in time" training and awareness material means that we can answer specific questions on the methodology each statistician needs to know about ***today***. By grounding the material in trusted reference sources, we can help statisticians and statistical programmers go beyond just "converting code", but explain the methodology options, why the code is doing what it is doing, and to "join the dots" in conversion between each programming language.
+
+By writing the Skill definitions to explain the answers, provide source reference links (where did it find this information?) as well as providing code, we can help statisticians and statistical programmers have higher confidence in the answer, but also provide them with sources to review if things don't work as expected.
+
+### WITHIN THE IDE OR EXTERNAL
+
+Our first implementation of the Skill definition approach to CAMIS, was with Posit Assistant in Positron, assuming that statisticians and statistical programmers would want code suggestions, feedback and advice *in situ*where they were writing code. Within this framework the skills are easy to deploy - a framework exists within Posit Assistant for deploying skills and keeping them up to date. This is very appealing as we can ensure that skills are kept current with latest advice and documentation.
+
+But our Use Cases above also illustrate situations where statisticians and statistical programmers may wish to access advice and get input from CAMIS when writing key documents such as the SAP or Programming Plan. In these cases we need to be able to deploy the skills to external AI harnesses such as Claude, Gemini or Microsoft Copilot. While skills can be defined and deployed within these frameworks, it is less straightforward to deploy a suite of skills, since we have one Skill definition for each statistical methodology listed in CAMIS. If we had to load each Skill individually we might have 60+ files to load in. This is a situation that is likely to evolve quite quickly in our favour however, as AI harnesses and frameworks change.
+
+### PROVIDING THE LLMs REFERENCE DOCUMENTATION OR GENERAL PRINCIPLES
+
+There is some discussion that current LLM models need less "instruction" or rule sets and are capable of good results given general principles. Evaluation of both approaches (using Sonnet 5.5 and similar generation of LLM) shows that the more general approach does not provide results and code that is as accurate as we would desire here. We want statisticians and statistical programmers to get good advice that is "right first time". It's not enough to be "close" or "broadly correct". However, again, this situation may change quickly as LLMs improve and evolve.
+
+### TESTING THE SKILLS
+
+As people who work with data and write code for a living, it's not quite enough to deploy the Skill definition, "kick the tyres" and declare it "good". We should create test harnesses for our skills - known questions where we expect specific answers. We can then test these known questions and evaluate the accuracy of the answer - "Did the answer contain the following phrases?". This should be done to evaluate different LLM models e.g. if Haiku-5.5 performs as well as Sonnet-5.5 then maybe we do not need the more powerful model, saving tokens and time; but also whenever the Skills are modified it's worth checking that the change didn't adversely affect the advice from the deployed Skill. Frameworks such as `{vitals}` could be used, but you could also write a Skill for testing skills...
 
 ## CONCLUSION
 
@@ -50,7 +144,7 @@ The conclusion summarises your paper and ties together any loose ends. You can u
 
 ## REFERENCES
 
-References go at the end of your paper. This section is not required.
+{vitals} package - <https://opensource.posit.co/software/vitals/>
 
 ## ACKNOWLEDGMENTS
 
