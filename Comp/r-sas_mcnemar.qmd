@@ -1,5 +1,5 @@
 ---
-title: "R v SAS McNemar's test"
+title: "R v SAS v Python McNemar's test"
 ---
 
 ## Introduction
@@ -8,12 +8,12 @@ McNemar's test is a test of marginal homogeneity. That is used with 2x2 continge
 
 ## General Comparison Table
 
-The following table provides an overview of the support and results comparability between R and SAS for the new analysis point.
+The following table provides an overview of the support and results comparability between R, SAS and Python for the new analysis point.
 
-| Analysis | Supported in R | Supported in SAS | Results Match | Notes |
-|---------------|---------------|---------------|---------------|---------------|
-| McNemar's Chi-Squared test | [Yes](../R/mcnemar.qmd) | [Yes](../SAS/mcnemar.qmd) | ✅ | By default SAS doesn't include the continuity correction. In R use {stats} or {coin} |
-| Cohen's Kappa CI | [Yes](../R/mcnemar.qmd) | [Yes](../SAS/mcnemar.qmd) | ✅ | In R use {vcd} |
+| Analysis | Supported in R | Supported in SAS | Supported in Python | Results Match | Notes |
+|---------------|---------------|---------------|---------------|---------------|---------------|
+| McNemar's Chi-Squared test | [Yes](../R/mcnemar.qmd) | [Yes](../SAS/mcnemar.qmd) | [Yes](#python) | ✅ | By default SAS doesn't include the continuity correction. In R use {stats} or {coin} |
+| Cohen's Kappa CI | [Yes](../R/mcnemar.qmd) | [Yes](../SAS/mcnemar.qmd) | Not compared here | ✅ | In R use {vcd} |
 
 In R,the {stats} or the {coin} package can be used to calculate McNemar. The {coin} package has the same defaults as SAS. But, using either of these packages, the first step is to calculate a frequency table, using the table function.
 
@@ -56,11 +56,44 @@ run;
 knitr::include_graphics("../images/mcnemar/sas-mcnemar.png")
 ```
 
+## Python
+
+In Python, `statsmodels.stats.contingency_tables.mcnemar()` takes the same 2x2 table of counts. Its defaults (`exact=True, correction=True`) run an exact binomial test. That is different from the `coin::mh_test()` and SAS `PROC FREQ` `AGREE` results above, which use the chi-squared statistic without a continuity correction. It is also different from the default `stats::mcnemar.test()` result, which uses the continuity correction. Set the arguments explicitly to get the result you want to compare.
+
+``` python
+from statsmodels.stats.contingency_tables import mcnemar
+
+# Counts from freq_tbl above: rows age12 (No, Yes), columns age14 (No, Yes)
+freq_tbl = [[707, 256], [144, 212]]
+
+# Matches coin::mh_test() and SAS PROC FREQ AGREE: chi-squared = 31.36
+print(mcnemar(freq_tbl, exact=False, correction=False))
+
+# Matches the stats::mcnemar.test() default (continuity correction): 30.8025
+print(mcnemar(freq_tbl, exact=False, correction=True))
+
+# statsmodels default: exact binomial test, statistic = min(256, 144)
+print(mcnemar(freq_tbl))
+```
+
+Output with statsmodels 0.14.2:
+
+``` default
+pvalue      2.143518051662182e-08
+statistic   31.36
+pvalue      2.8566959787845528e-08
+statistic   30.8025
+pvalue      2.3308680873706697e-08
+statistic   144.0
+```
+
 ## Summary and Recommendation
 
 When calculating the odds ratio and risk difference confidence limits, SAS is not treating the data as matched-pairs. There is advice on the SAS blog and SAS support page to amend this, which requires a lot of additional coding.
 
 {stats} is using Edward's continuity correction by default, but this can be removed. In contrast, there is no option to include Edward's continuity correction in SAS, but this can be manually coded to agree with R. However, its use is controversial due to being seen as overly conservative.
+
+In Python, `statsmodels` `mcnemar()` gives the comparable results when `exact=False` is set: `correction=False` matches {coin} and SAS, and `correction=True` matches the {stats} default.
 
 There is another R package that is sometimes used to calculate McNemar's, called `epibasix`. This package is no longer being maintained, and there was no documentation available for certain methods used. Therefore, the use of the `epibasix` package is advised against and other packages may be more suitable.
 
