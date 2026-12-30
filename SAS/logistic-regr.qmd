@@ -82,13 +82,13 @@ Parameter   DF  Estimate  Standard   Wald 95%        Wald         Pr>ChiSq
                           Error      CIs             Chi-Square
 -----------------------------------------------------------------------------
 Intercept   1   -2.6415   1.5140   -5.6090 0.3259    3.04         0.0810
-trt01pn 2   1    0.3888   0.3782   -0.3524 1.1299    1.03         0.3039
+trt01pn 2   1    0.3888   0.3782   -0.3524 1.1299    1.06         0.3039
 trt01pn 1   0    0.0000   0.0000    0.0000 0.0000    .            .
 age         1    0.0123   0.0212   -0.0292 0.0537    0.34         0.5624    
-sex 2       1    0.8321   0.3744    0.0983 1.5659    4.97         0.0262  
+sex 2       1    0.8321   0.3744    0.0983 1.5659    4.94         0.0262  
 sex 1       0    0.0000   0.0000    0.0000 0.0000    .            .
 ph_ecog     1   -0.3764   0.2638   -0.8935 0.1407    2.03         0.1537   
-meal_cal    1   -0.0008   0.0004   -0.0000 0.0017    3.59         0.0581  
+meal_cal    1    0.0008   0.0004   -0.0000 0.0017    3.59         0.0581  
 scale       0    1.0000   0.0000    1.0000 1.0000
 ----------------------------------------------------------------------------
 Note: The scale parameter was held fixed
@@ -145,7 +145,7 @@ age         1    0.0123   0.0212       0.3356       0.5624
 sex 2       1    0.8321   0.3744       4.9400       0.0262  
 sex 1       0    0.0000   .            .            .
 ph_ecog     1   -0.3764   0.2638       2.0349       0.1537   
-meal_cal    1   -0.000850 0.000449     3.5895       0.0581  
+meal_cal    1    0.000850 0.000449     3.5895       0.0581  
 ----------------------------------------------------------------------------
   
                    Odds Ratio Estimates                
@@ -342,14 +342,14 @@ Dose_id       Effect
 ------------------------------
 10mg Active   Y = α + β1          
 20mg Active   Y = α + β2          
-Placebo       Y = α - β3    
+Placebo       Y = α + β3    
 --------------------------------------------------------
 ```
 
 To compare 10mg Active vs Placebo, we would do the following:
 
 ``` default
-(α + β1 ) - (α - β3)
+(α + β1 ) - (α + β3)
 =  β1 - β3  
 = 1 β1 - 1 β3
 ```
@@ -360,7 +360,7 @@ This equates to a contrast statement as follows:
 proc logistic data=lung;  
     class dose_id (ref="3") sex (ref="1") /param=glm;
     model  wt_gain(event="1") = dose_id age sex ph_ecog2 meal_caln;
-    CONTRAST "10mg vs. Placebo" trt 1 -1 / e; 
+    CONTRAST "10mg vs. Placebo" dose_id 1 0 -1 / e; 
 run;
 ```
 
@@ -380,7 +380,7 @@ This equates to a contrast statement as follows:
 proc logistic data=lung;  
     class dose_id (ref="3") sex (ref="1") /param=glm;
     model  wt_gain(event="1") = dose_id age sex ph_ecog2 meal_caln;
-CONTRAST "Active (10mg + 20mg) vs. Placebo (1)" trt 0.5 0.5 -1 / e; 
+CONTRAST "Active (10mg + 20mg) vs. Placebo (1)" dose_id 0.5 0.5 -1 / e; 
 run;
 ```
 
@@ -442,9 +442,9 @@ This equates to a contrast statement as follows:
 
 ```sas
 proc logistic data=lung;  
-    class dose_id (ref="3") sex (ref="1") /param=glm;
+    class dose_id (ref="3") sex (ref="1") /param=ref;
     model  wt_gain(event="1") = dose_id age sex ph_ecog2 meal_caln;
-    CONTRAST "10mg vs. Placebo" trt 1  / e; 
+    CONTRAST "10mg vs. Placebo" dose_id 1  / e; 
 run;
 ```
 
@@ -460,9 +460,9 @@ This equates to a contrast statement as follows:
 
 ```sas
 proc logistic data=lung;  
-    class dose_id (ref="3") sex (ref="1") /param=glm;
+    class dose_id (ref="3") sex (ref="1") /param=ref;
     model  wt_gain(event="1") = dose_id age sex ph_ecog2 meal_caln;
-CONTRAST "Active (10mg + 20mg) vs. Placebo (1)" trt 0.5 0.5  / e; 
+CONTRAST "Active (10mg + 20mg) vs. Placebo (1)" dose_id 0.5 0.5  / e; 
 run;
 ```
 
