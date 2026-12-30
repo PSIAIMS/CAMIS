@@ -11,22 +11,28 @@ This example employs multivariate analysis of variance (MANOVA) to measure diffe
 For each of 26 samples of pottery, the percentages of oxides of five metals are measured. The following statements create the data set and perform a one-way MANOVA. Additionally, it is of interest to know whether the pottery from one site in Wales (Llanederyn) differs from the samples from other sites.
 
 ```{r}
+#| echo: false
+#| include: false
 library(tidyverse)
 library(knitr)
 library(emmeans)
+```
 
+```{r}
 knitr::opts_chunk$set(echo = TRUE)
 pottery <- read.csv("../data/manova1.csv")
-pottery
+head(pottery)
 ```
 
 **1 Perform one way MANOVA**
 
-Response ID for ANOVA is order of 1=al, 2=fe, 3=mg, ca, na.
+Response ID for ANOVA is order of 1=al, 2=fe, 3=mg, 4=ca, 5=na.
 
-We are testing H0: group mean vectors are the same for all groups or they dont differ significantly vs
+We are testing
 
-H1: At least one of the group mean vectors is different from the rest.
+-   H0: group mean vectors are the same for all groups (or they do not differ significantly)
+
+-   H1: At least one of the group mean vectors is different from the rest.
 
 ```{r}
 dep_vars <- cbind(pottery$al, pottery$fe, pottery$mg, pottery$ca, pottery$na)
@@ -44,7 +50,15 @@ summary(fit)
 
 **2 Now we test to see if the Llanaderyn site is different to the other sites**
 
-NOTE: interest may now lie in using pre-planned contrast statements to investigate if one site differs when compared to the average of the others. You would imagine this could be done using the 'contrast' function something like the code below, however this result does not match the SAS user guide and so looks to be doing a different analysis. **SUGGEST THIS IS NOT USED UNTIL MORE RESEARCH INTO THIS METHOD CAN BE PERFORMED.** One alternative suggestion is to perform a linear descriminent analysis (LDA).
+NOTE: interest may now lie in using pre-planned contrast statements to investigate if one site differs when compared to the average of the others.
+
+**Common mistake !**
+
+You may imagine that this could be done using the 'contrast' function something like the code below, however this is incorrect for the following reasons:
+
+1.  `emmeans::contrast()` matches the coefficients to the factor levels by position and does not use the names in the vector. The levels are in alphabetical order (AshleyRails, Caldicot, IslandThorns, Llanederyn), so the -3 goes to AshleyRails. An unnamed `c(-3, 1, 1, 1)` gives the same t = 2.288.
+
+2.  The result is averaged over the five oxides ("Results are averaged over the levels of: rep.meas"), so it is one univariate t test and not a multivariate test.
 
 ```{r}
 manova(dep_vars ~ pottery$site) |>
@@ -62,4 +76,28 @@ manova(dep_vars ~ pottery$site) |>
 
 ```
 
-NOTE: if you feel you can help with the above discrepancy please contribute to the CAMIS repo by following the instructions on the [contributions page](../contribution/contribution.qmd).
+**Correct Method**
+
+Instead, you should use manova() and then either th eemmeans::mvcontrast() or car::linearHypothesis() as shown below.
+
+```{r}
+fit2 <- manova(dep_vars ~ site, data = pottery)
+
+# The coefficients follow the order of the factor levels
+levels(factor(pottery$site))
+
+# Option 1: emmeans
+emmeans::emmeans(fit2, ~ site | rep.meas) |>
+  emmeans::mvcontrast(
+    method = list("Llanederyn vs other sites" = c(1, 1, 1, -3)),
+    mult.name = "rep.meas"
+  )
+
+# Option 2: car, which also prints the H and E matrices and all four statistics
+# (AshleyRails is the reference level, so it does not appear in the hypothesis)
+car::linearHypothesis(
+  fit2,
+  "siteCaldicot + siteIslandThorns - 3 * siteLlanederyn = 0"
+)
+
+```
