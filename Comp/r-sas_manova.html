@@ -26,6 +26,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -202,8 +237,96 @@ ul.task-list li input[type="checkbox"] {
 <li><p><strong>H0</strong>: Group mean vectors are the same for all groups or they don’t differ significantly.</p></li>
 <li><p><strong>H1</strong>: At least one of the group mean vectors is different from the rest.</p></li>
 </ul>
-<p>However, if interest was in comparing 1 level of a parameter vs the others, this was only achieved using SAS. Contrast statements in SAS were easy to implement as shown here <a href="../SAS/manova.html">SAS</a> however R did not replicate these results and to date a solution has not been found.</p>
-<p>NOTE: if you feel you can help with the above discrepancy please contribute to the CAMIS repo by following the instructions on the <a href="../contribution/contribution.html">contributions page</a>.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode sas code-with-copy"><code class="sourceCode sassyntaxhighlighting"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="op">#</span> SAS</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">proc glm</span> <span class="bu">data</span><span class="op">=</span>pottery;</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="bu">class</span> Site;</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">model</span> Al Fe Mg Ca Na <span class="op">=</span> Site;</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">manova</span> h<span class="op">=</span><span class="cn">_all_</span> <span class="op">/</span> printe printh;</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">run;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>dep_vars <span class="ot">&lt;-</span> <span class="fu">cbind</span>(pottery<span class="sc">$</span>al, pottery<span class="sc">$</span>fe, pottery<span class="sc">$</span>mg, pottery<span class="sc">$</span>ca, pottery<span class="sc">$</span>na)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">manova</span>(dep_vars <span class="sc">~</span> pottery<span class="sc">$</span>site)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>stats<span class="sc">::</span><span class="fu">summary.aov</span>(fit)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>MANOVA: Testing for pre-planned contrasts</strong></p>
+<p>If interest was in comparing 1 level of a parameter vs the others, eg. Llanederyn vs the other sites, replication between SAS and R requires careful parameterization. As shown in <a href="../R/manova.html">R</a> and <a href="../SAS/manova.html">SAS</a> pages, it can be achieved using the following:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode sas code-with-copy"><code class="sourceCode sassyntaxhighlighting"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="op">#</span> SAS</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">proc glm</span> <span class="bu">data</span><span class="op">=</span>pottery;</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">class</span> Site;</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="bu">model</span> Al Fe Mg Ca Na <span class="op">=</span> Site;</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="bu">contrast</span> <span class="st">'Llanederyn vs. the rest'</span> Site <span class="fl">1</span> <span class="fl">1</span> <span class="fl">1</span> <span class="op">-</span><span class="fl">3</span>;</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="bu">manova</span> h<span class="op">=</span>\_all\_ <span class="op">/</span> printe printh;</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="kw">run;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fit2 <span class="ot">&lt;-</span> <span class="fu">manova</span>(dep_vars <span class="sc">~</span> site, <span class="at">data =</span> pottery)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># The coefficients follow the order of the factor levels</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="fu">levels</span>(<span class="fu">factor</span>(pottery<span class="sc">$</span>site))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Option 1: emmeans</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>emmeans<span class="sc">::</span><span class="fu">emmeans</span>(fit2, <span class="sc">~</span> site <span class="sc">|</span> rep.meas) <span class="sc">|&gt;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  emmeans<span class="sc">::</span><span class="fu">mvcontrast</span>(</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">method =</span> <span class="fu">list</span>(<span class="st">"Llanederyn vs other sites"</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="sc">-</span><span class="dv">3</span>)),</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">mult.name =</span> <span class="st">"rep.meas"</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Option 2: car, which also prints the H and E matrices and all four statistics</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="co"># (AshleyRails is the reference level, so it does not appear in the hypothesis)</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>car<span class="sc">::</span><span class="fu">linearHypothesis</span>(fit2, </span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"siteCaldicot + siteIslandThorns - 3 * siteLlanederyn = 0"</span> )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th><strong>Llanederyn vs.&nbsp;the rest</strong></th>
+<th><strong>SAS (PROC GLM, from the</strong> <a href="../SAS/manova.html">SAS</a> <strong>page)</strong></th>
+<th><strong>R (<code>car:: linearHypothesis</code>), from</strong> <a href="../R/manova.html">R</a> page</th>
+<th><strong>Match</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Wilks’ Lambda</td>
+<td>0.05839360</td>
+<td>0.0583936</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td>Pillai’s Trace</td>
+<td>0.94160640</td>
+<td>0.9416064</td>
+<td>Yes</td>
+</tr>
+<tr class="odd">
+<td>Hotelling-Lawley Trace</td>
+<td>16.12516462</td>
+<td>16.1251646</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td>Roy’s Greatest Root</td>
+<td>16.12516462</td>
+<td>16.1251646</td>
+<td>Yes</td>
+</tr>
+<tr class="odd">
+<td>F (5, 18 df)</td>
+<td>58.05</td>
+<td>58.0506</td>
+<td>Yes</td>
+</tr>
+<tr class="even">
+<td>p-value</td>
+<td>&lt;.0001</td>
+<td>1.796e-10</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p>The H matrix also agrees with the SAS output. <code>emmeans::mvcontrast()</code> gives the same test: T² = 354.754, F(5, 18) = 58.051, p &lt; 0.0001.</p>
+<p>This work was produced using: R 4.5.3, emmeans 2.0.5 and car 3.1-5. SAS version 9.4<br>
+</p>
 
 
 

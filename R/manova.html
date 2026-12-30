@@ -236,67 +236,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>This example employs multivariate analysis of variance (MANOVA) to measure differences in the chemical characteristics of ancient pottery found at four kiln sites in Great Britain. The data are from Tubb, Parker, and Nickless (1980), as reported in Hand et al.&nbsp;(1994).</p>
 <p>For each of 26 samples of pottery, the percentages of oxides of five metals are measured. The following statements create the data set and perform a one-way MANOVA. Additionally, it is of interest to know whether the pottery from one site in Wales (Llanederyn) differs from the samples from other sites.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stderr">
-<pre><code>── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
-✔ dplyr     1.2.1     ✔ readr     2.2.0
-✔ forcats   1.0.1     ✔ stringr   1.6.0
-✔ ggplot2   4.0.3     ✔ tibble    3.3.1
-✔ lubridate 1.9.5     ✔ tidyr     1.3.2
-✔ purrr     1.2.2     
-── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
-✖ dplyr::filter() masks stats::filter()
-✖ dplyr::lag()    masks stats::lag()
-ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(knitr)</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(emmeans)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Welcome to emmeans.
-Caution: You lose important information if you filter this package's results.
-See '? untidy'</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span>opts_chunk<span class="sc">$</span><span class="fu">set</span>(<span class="at">echo =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>pottery <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"../data/manova1.csv"</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>pottery</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span>opts_chunk<span class="sc">$</span><span class="fu">set</span>(<span class="at">echo =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>pottery <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"../data/manova1.csv"</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(pottery)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>           site   al   fe   mg   ca   na
-1    Llanederyn 14.4 7.00 4.30 0.15 0.51
-2    Llanederyn 13.8 7.08 3.43 0.12 0.17
-3    Llanederyn 14.6 7.09 3.88 0.13 0.20
-4    Llanederyn 11.5 6.37 5.64 0.16 0.14
-5    Llanederyn 13.8 7.06 5.34 0.20 0.20
-6    Llanederyn 10.9 6.26 3.47 0.17 0.22
-7    Llanederyn 10.1 4.26 4.26 0.20 0.18
-8    Llanederyn 11.6 5.78 5.91 0.18 0.16
-9    Llanederyn 11.1 5.49 4.52 0.29 0.30
-10   Llanederyn 13.4 6.92 7.23 0.28 0.20
-11   Llanederyn 12.4 6.13 5.69 0.22 0.54
-12   Llanederyn 13.1 6.64 5.51 0.31 0.24
-13   Llanederyn 12.7 6.69 4.45 0.20 0.22
-14   Llanederyn 12.5 6.44 3.94 0.22 0.23
-15     Caldicot 11.8 5.44 3.94 0.30 0.04
-16     Caldicot 11.6 5.39 3.77 0.29 0.06
-17 IslandThorns 18.3 1.28 0.67 0.03 0.03
-18 IslandThorns 15.8 2.39 0.63 0.01 0.04
-19 IslandThorns 18.0 1.50 0.67 0.01 0.06
-20 IslandThorns 18.0 1.88 0.68 0.01 0.04
-21 IslandThorns 20.8 1.51 0.72 0.07 0.10
-22  AshleyRails 17.7 1.12 0.56 0.06 0.06
-23  AshleyRails 18.3 1.14 0.67 0.06 0.05
-24  AshleyRails 16.7 0.92 0.53 0.01 0.05
-25  AshleyRails 14.8 2.74 0.67 0.03 0.05
-26  AshleyRails 19.1 1.64 0.60 0.10 0.03</code></pre>
+<pre><code>        site   al   fe   mg   ca   na
+1 Llanederyn 14.4 7.00 4.30 0.15 0.51
+2 Llanederyn 13.8 7.08 3.43 0.12 0.17
+3 Llanederyn 14.6 7.09 3.88 0.13 0.20
+4 Llanederyn 11.5 6.37 5.64 0.16 0.14
+5 Llanederyn 13.8 7.06 5.34 0.20 0.20
+6 Llanederyn 10.9 6.26 3.47 0.17 0.22</code></pre>
 </div>
 </div>
 <p><strong>1 Perform one way MANOVA</strong></p>
-<p>Response ID for ANOVA is order of 1=al, 2=fe, 3=mg, ca, na.</p>
-<p>We are testing H0: group mean vectors are the same for all groups or they dont differ significantly vs</p>
-<p>H1: At least one of the group mean vectors is different from the rest.</p>
+<p>Response ID for ANOVA is order of 1=al, 2=fe, 3=mg, 4=ca, 5=na.</p>
+<p>We are testing</p>
+<ul>
+<li><p>H0: group mean vectors are the same for all groups (or they do not differ significantly)</p></li>
+<li><p>H1: At least one of the group mean vectors is different from the rest.</p></li>
+</ul>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>dep_vars <span class="ot">&lt;-</span> <span class="fu">cbind</span>(pottery<span class="sc">$</span>al, pottery<span class="sc">$</span>fe, pottery<span class="sc">$</span>mg, pottery<span class="sc">$</span>ca, pottery<span class="sc">$</span>na)</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">manova</span>(dep_vars <span class="sc">~</span> pottery<span class="sc">$</span>site)</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>stats<span class="sc">::</span><span class="fu">summary.aov</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>dep_vars <span class="ot">&lt;-</span> <span class="fu">cbind</span>(pottery<span class="sc">$</span>al, pottery<span class="sc">$</span>fe, pottery<span class="sc">$</span>mg, pottery<span class="sc">$</span>ca, pottery<span class="sc">$</span>na)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> stats<span class="sc">::</span><span class="fu">manova</span>(dep_vars <span class="sc">~</span> pottery<span class="sc">$</span>site)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>stats<span class="sc">::</span><span class="fu">summary.aov</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> Response 1 :
              Df  Sum Sq Mean Sq F value    Pr(&gt;F)    
@@ -337,7 +300,7 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 <p>‘summary(fit)’ outputs the MANOVA testing of an overall site effect.</p>
 <p>P&lt;0.001 suggests there is an overall difference between the chemical composition of samples from different sites.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(fit)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>             Df Pillai approx F num Df den Df    Pr(&gt;F)    
 pottery$site  3 1.5539   4.2984     15     60 2.413e-05 ***
@@ -347,20 +310,26 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 </div>
 </div>
 <p><strong>2 Now we test to see if the Llanaderyn site is different to the other sites</strong></p>
-<p>NOTE: interest may now lie in using pre-planned contrast statements to investigate if one site differs when compared to the average of the others. You would imagine this could be done using the ‘contrast’ function something like the code below, however this result does not match the SAS user guide and so looks to be doing a different analysis. <strong>SUGGEST THIS IS NOT USED UNTIL MORE RESEARCH INTO THIS METHOD CAN BE PERFORMED.</strong> One alternative suggestion is to perform a linear descriminent analysis (LDA).</p>
+<p>NOTE: interest may now lie in using pre-planned contrast statements to investigate if one site differs when compared to the average of the others.</p>
+<p><strong>Common mistake !</strong></p>
+<p>You may imagine that this could be done using the ‘contrast’ function something like the code below, however this is incorrect for the following reasons:</p>
+<ol type="1">
+<li><p><code>emmeans::contrast()</code> matches the coefficients to the factor levels by position and does not use the names in the vector. The levels are in alphabetical order (AshleyRails, Caldicot, IslandThorns, Llanederyn), so the -3 goes to AshleyRails. An unnamed <code>c(-3, 1, 1, 1)</code> gives the same t = 2.288.</p></li>
+<li><p>The result is averaged over the five oxides (“Results are averaged over the levels of: rep.meas”), so it is one univariate t test and not a multivariate test.</p></li>
+</ol>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">manova</span>(dep_vars <span class="sc">~</span> pottery<span class="sc">$</span>site) <span class="sc">|&gt;</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  emmeans<span class="sc">::</span><span class="fu">emmeans</span>(<span class="st">"site"</span>) <span class="sc">|&gt;</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">contrast</span>(</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">method =</span> <span class="fu">list</span>(</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>      <span class="st">"Llanederyn vs other sites"</span> <span class="ot">=</span> <span class="fu">c</span>(</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Llanederyn"</span> <span class="ot">=</span> <span class="sc">-</span><span class="dv">3</span>,</span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Caldicot"</span> <span class="ot">=</span> <span class="dv">1</span>,</span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"IslandThorns"</span> <span class="ot">=</span> <span class="dv">1</span>,</span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"AshleyRails"</span> <span class="ot">=</span> <span class="dv">1</span></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>      )</span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">manova</span>(dep_vars <span class="sc">~</span> pottery<span class="sc">$</span>site) <span class="sc">|&gt;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  emmeans<span class="sc">::</span><span class="fu">emmeans</span>(<span class="st">"site"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">contrast</span>(</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">method =</span> <span class="fu">list</span>(</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>      <span class="st">"Llanederyn vs other sites"</span> <span class="ot">=</span> <span class="fu">c</span>(</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Llanederyn"</span> <span class="ot">=</span> <span class="sc">-</span><span class="dv">3</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Caldicot"</span> <span class="ot">=</span> <span class="dv">1</span>,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"IslandThorns"</span> <span class="ot">=</span> <span class="dv">1</span>,</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"AshleyRails"</span> <span class="ot">=</span> <span class="dv">1</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast                  estimate    SE df t.ratio p.value
  Llanederyn vs other sites     1.51 0.661 22   2.288  0.0321
@@ -368,7 +337,62 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 Results are averaged over the levels of: rep.meas </code></pre>
 </div>
 </div>
-<p>NOTE: if you feel you can help with the above discrepancy please contribute to the CAMIS repo by following the instructions on the <a href="../contribution/contribution.html">contributions page</a>.</p>
+<p><strong>Correct Method</strong></p>
+<p>Instead, you should use manova() and then either th eemmeans::mvcontrast() or car::linearHypothesis() as shown below.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>fit2 <span class="ot">&lt;-</span> <span class="fu">manova</span>(dep_vars <span class="sc">~</span> site, <span class="at">data =</span> pottery)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># The coefficients follow the order of the factor levels</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="fu">levels</span>(<span class="fu">factor</span>(pottery<span class="sc">$</span>site))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "AshleyRails"  "Caldicot"     "IslandThorns" "Llanederyn"  </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Option 1: emmeans</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>emmeans<span class="sc">::</span><span class="fu">emmeans</span>(fit2, <span class="sc">~</span> site <span class="sc">|</span> rep.meas) <span class="sc">|&gt;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  emmeans<span class="sc">::</span><span class="fu">mvcontrast</span>(</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">method =</span> <span class="fu">list</span>(<span class="st">"Llanederyn vs other sites"</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="sc">-</span><span class="dv">3</span>)),</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">mult.name =</span> <span class="st">"rep.meas"</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> contrast                  T.square df1 df2 F.ratio p.value
+ Llanederyn vs other sites  354.754   5  18  58.051 &lt;0.0001
+
+P value adjustment: sidak </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Option 2: car, which also prints the H and E matrices and all four statistics</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="co"># (AshleyRails is the reference level, so it does not appear in the hypothesis)</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>car<span class="sc">::</span><span class="fu">linearHypothesis</span>(</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  fit2,</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"siteCaldicot + siteIslandThorns - 3 * siteLlanederyn = 0"</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Sum of squares and products for the hypothesis:
+           [,1]       [,2]       [,3]        [,4]        [,5]
+[1,]  58.583366 -64.562303 -57.579835 -1.43839550 -3.69810251
+[2,] -64.562303  71.151441  63.456352  1.58519614  4.07552569
+[3,] -57.579835  63.456352  56.593493  1.41375582  3.63475410
+[4,]  -1.438396   1.585196   1.413756  0.03531688  0.09079939
+[5,]  -3.698103   4.075526   3.634754  0.09079939  0.23344446
+
+Sum of squares and products for error:
+           [,1]        [,2]        [,3]        [,4]       [,5]
+[1,] 48.2881429  7.08007143  0.60801429  0.10647143 0.58895714
+[2,]  7.0800714 10.95084571  0.52705714 -0.15519429 0.06675857
+[3,]  0.6080143  0.52705714 15.42961143  0.43537714 0.02761571
+[4,]  0.1064714 -0.15519429  0.43537714  0.05148571 0.01007857
+[5,]  0.5889571  0.06675857  0.02761571  0.01007857 0.19929286
+
+Multivariate Tests: 
+                 Df test stat approx F num Df den Df     Pr(&gt;F)    
+Pillai            1  0.941606 58.05059      5     18 1.7958e-10 ***
+Wilks             1  0.058394 58.05059      5     18 1.7958e-10 ***
+Hotelling-Lawley  1 16.125165 58.05059      5     18 1.7958e-10 ***
+Roy               1 16.125165 58.05059      5     18 1.7958e-10 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
+</div>
+</div>
 
 
 
