@@ -10,6 +10,62 @@ When applying the following hypothesis, SAS and R match identically see [R](../R
 
 -   **H1**: At least one of the group mean vectors is different from the rest.
 
-However, if interest was in comparing 1 level of a parameter vs the others, this was only achieved using SAS. Contrast statements in SAS were easy to implement as shown here [SAS](../SAS/manova.qmd) however R did not replicate these results and to date a solution has not been found.
+```{sas}
+proc glm data=pottery;
+    class Site;
+    model Al Fe Mg Ca Na = Site;
+    manova h=_all_ / printe printh;
+run;
+```
 
-NOTE: if you feel you can help with the above discrepancy please contribute to the CAMIS repo by following the instructions on the [contributions page](../contribution/contribution.qmd).
+```{r}
+dep_vars <- cbind(pottery$al, pottery$fe, pottery$mg, pottery$ca, pottery$na)
+fit <- stats::manova(dep_vars ~ pottery$site)
+stats::summary.aov(fit)
+summary(fit)
+```
+
+**MANOVA: Testing for pre-planned contrasts**
+
+If interest was in comparing 1 level of a parameter vs the others, eg. Llanederyn vs the other sites, replication between SAS and R requires careful parameterization. As shown in [R](../R/manova.qmd) and [SAS](../SAS/manova.qmd) pages, it can be achieved using the following:
+
+```{r}
+fit2 <- manova(dep_vars ~ site, data = pottery)
+
+# The coefficients follow the order of the factor levels
+levels(factor(pottery$site))
+
+# Option 1: emmeans
+emmeans::emmeans(fit2, ~ site | rep.meas) |>
+  emmeans::mvcontrast(
+    method = list("Llanederyn vs other sites" = c(1, 1, 1, -3)),
+    mult.name = "rep.meas"
+  )
+
+# Option 2: car, which also prints the H and E matrices and all four statistics
+# (AshleyRails is the reference level, so it does not appear in the hypothesis)
+car::linearHypothesis(fit2, 
+                     "siteCaldicot + siteIslandThorns - 3 * siteLlanederyn = 0" )
+```
+
+```{sas}
+proc glm data=pottery;
+class Site;
+model Al Fe Mg Ca Na = Site;
+contrast 'Llanederyn vs. the rest' Site 1 1 1 -3;
+manova h=\_all\_ / printe printh;
+run;
+```
+
+| **Llanederyn vs. the rest** | **SAS (PROC GLM, from the** [SAS](../SAS/manova.qmd) **page)** | **R (`car:: linearHypothesis`), from** [R](../R/manova.qmd) page | **Match** |
+|----------------|--------------------|---------------------|----------------|
+| Wilks' Lambda               | 0.05839360                                                     | 0.0583936                                                        | Yes       |
+| Pillai's Trace              | 0.94160640                                                     | 0.9416064                                                        | Yes       |
+| Hotelling-Lawley Trace      | 16.12516462                                                    | 16.1251646                                                       | Yes       |
+| Roy's Greatest Root         | 16.12516462                                                    | 16.1251646                                                       | Yes       |
+| F (5, 18 df)                | 58.05                                                          | 58.0506                                                          | Yes       |
+| p-value                     | \<.0001                                                        | 1.796e-10                                                        | Yes       |
+
+The H matrix also agrees with the SAS output. `emmeans::mvcontrast()` gives the same test: T² = 354.754, F(5, 18) = 58.051, p \< 0.0001.
+
+This work was produced using: R 4.5.3, emmeans 2.0.5 and car 3.1-5. SAS version 9.4\
