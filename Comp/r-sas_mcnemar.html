@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>R v SAS McNemar’s test</title>
+<title>R v SAS v Python McNemar’s test</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -82,7 +82,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-9a134331c0ed52055f99bbf4674413e7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-9a66d41dbbdca1f283c93a40b749a9de.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -213,6 +213,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction">Introduction</a></li>
   <li><a href="#general-comparison-table" id="toc-general-comparison-table" class="nav-link" data-scroll-target="#general-comparison-table">General Comparison Table</a></li>
+  <li><a href="#python" id="toc-python" class="nav-link" data-scroll-target="#python">Python</a></li>
   <li><a href="#summary-and-recommendation" id="toc-summary-and-recommendation" class="nav-link" data-scroll-target="#summary-and-recommendation">Summary and Recommendation</a></li>
   </ul>
 </nav>
@@ -222,7 +223,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">R v SAS McNemar’s test</h1>
+<h1 class="title">R v SAS v Python McNemar’s test</h1>
 </div>
 
 
@@ -245,13 +246,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="general-comparison-table" class="level2">
 <h2 class="anchored" data-anchor-id="general-comparison-table">General Comparison Table</h2>
-<p>The following table provides an overview of the support and results comparability between R and SAS for the new analysis point.</p>
+<p>The following table provides an overview of the support and results comparability between R, SAS and Python for the new analysis point.</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th>Analysis</th>
 <th>Supported in R</th>
 <th>Supported in SAS</th>
+<th>Supported in Python</th>
 <th>Results Match</th>
 <th>Notes</th>
 </tr>
@@ -261,6 +263,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>McNemar’s Chi-Squared test</td>
 <td><a href="../R/mcnemar.html">Yes</a></td>
 <td><a href="../SAS/mcnemar.html">Yes</a></td>
+<td><a href="#python">Yes</a></td>
 <td>✅</td>
 <td>By default SAS doesn’t include the continuity correction. In R use {stats} or {coin}</td>
 </tr>
@@ -268,6 +271,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Cohen’s Kappa CI</td>
 <td><a href="../R/mcnemar.html">Yes</a></td>
 <td><a href="../SAS/mcnemar.html">Yes</a></td>
+<td>Not compared here</td>
 <td>✅</td>
 <td>In R use {vcd}</td>
 </tr>
@@ -337,10 +341,35 @@ Kappa              lwr       upr
 </div>
 </div>
 </section>
+<section id="python" class="level2">
+<h2 class="anchored" data-anchor-id="python">Python</h2>
+<p>In Python, <code>statsmodels.stats.contingency_tables.mcnemar()</code> takes the same 2x2 table of counts. Its defaults (<code>exact=True, correction=True</code>) run an exact binomial test. That is different from the <code>coin::mh_test()</code> and SAS <code>PROC FREQ</code> <code>AGREE</code> results above, which use the chi-squared statistic without a continuity correction. It is also different from the default <code>stats::mcnemar.test()</code> result, which uses the continuity correction. Set the arguments explicitly to get the result you want to compare.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> statsmodels.stats.contingency_tables <span class="im">import</span> mcnemar</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Counts from freq_tbl above: rows age12 (No, Yes), columns age14 (No, Yes)</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>freq_tbl <span class="op">=</span> [[<span class="dv">707</span>, <span class="dv">256</span>], [<span class="dv">144</span>, <span class="dv">212</span>]]</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Matches coin::mh_test() and SAS PROC FREQ AGREE: chi-squared = 31.36</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(mcnemar(freq_tbl, exact<span class="op">=</span><span class="va">False</span>, correction<span class="op">=</span><span class="va">False</span>))</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Matches the stats::mcnemar.test() default (continuity correction): 30.8025</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(mcnemar(freq_tbl, exact<span class="op">=</span><span class="va">False</span>, correction<span class="op">=</span><span class="va">True</span>))</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a><span class="co"># statsmodels default: exact binomial test, statistic = min(256, 144)</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(mcnemar(freq_tbl))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Output with statsmodels 0.14.2:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>pvalue      2.143518051662182e-08</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>statistic   31.36</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>pvalue      2.8566959787845528e-08</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>statistic   30.8025</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>pvalue      2.3308680873706697e-08</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>statistic   144.0</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
 <section id="summary-and-recommendation" class="level2">
 <h2 class="anchored" data-anchor-id="summary-and-recommendation">Summary and Recommendation</h2>
 <p>When calculating the odds ratio and risk difference confidence limits, SAS is not treating the data as matched-pairs. There is advice on the SAS blog and SAS support page to amend this, which requires a lot of additional coding.</p>
 <p>{stats} is using Edward’s continuity correction by default, but this can be removed. In contrast, there is no option to include Edward’s continuity correction in SAS, but this can be manually coded to agree with R. However, its use is controversial due to being seen as overly conservative.</p>
+<p>In Python, <code>statsmodels</code> <code>mcnemar()</code> gives the comparable results when <code>exact=False</code> is set: <code>correction=False</code> matches {coin} and SAS, and <code>correction=True</code> matches the {stats} default.</p>
 <p>There is another R package that is sometimes used to calculate McNemar’s, called <code>epibasix</code>. This package is no longer being maintained, and there was no documentation available for certain methods used. Therefore, the use of the <code>epibasix</code> package is advised against and other packages may be more suitable.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
@@ -359,16 +388,16 @@ Kappa              lwr       upr
 <pre><code>─ Session info ───────────────────────────────────────────────────────────────
  setting  value
  version  R version 4.5.3 (2026-03-11)
- os       Ubuntu 24.04.4 LTS
+ os       Ubuntu 24.04.5 LTS
  system   x86_64, linux-gnu
  ui       X11
  language (EN)
  collate  C.UTF-8
  ctype    C.UTF-8
  tz       UTC
- date     2026-08-25
+ date     2026-12-30
  pandoc   3.10 @ /opt/quarto/bin/tools/ (via rmarkdown)
- quarto   1.10.18 @ /usr/local/bin/quarto
+ quarto   1.11.10 @ /usr/local/bin/quarto
 
 ─ Packages ───────────────────────────────────────────────────────────────────
  ! package * version date (UTC) lib source
