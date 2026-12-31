@@ -1,0 +1,185 @@
+---
+title: "Estimating and Testing Subdistribution Hazard Ratios (Fine-Gray) Using R"
+---
+
+## Objective
+
+In this document we present how to fit the Fine-Gray model for the subdistribution hazard in a competing risks setting in R. As in the companion pages on [cumulative incidence functions](survival_cif.qmd) and [cause-specific hazards](survival_csh.qmd), we focus on the basic model where each subject experiences only one out of *k* possible events.
+
+```{r}
+#| message: false
+#| warning: false
+library(survival)
+library(tidyverse)
+```
+
+The Fine-Gray model (Fine and Gray, 1999) relates covariates to the cumulative incidence function (CIF) of the event of interest through the subdistribution hazard. Its coefficients therefore describe the effect of a covariate on the CIF, whereas the coefficients of a cause-specific Cox model describe the effect on the rate of the event among subjects still at risk. The [Reference] below lists a few papers for a quick refresher on the two approaches.
+
+## R Packages
+
+Three ways of fitting the model are shown:
+
+-   `cmprsk::crr()`, the implementation by the author of the method. It takes a numeric covariate matrix rather than a formula.
+
+-   `tidycmprsk::crr()`, a wrapper for `cmprsk::crr()` with formula syntax and `broom`-style output.
+
+-   `survival::finegray()`, which expands the data with time-dependent censoring weights so that the model can be fitted with a weighted `survival::coxph()`.
+
+### Data used
+
+The bone marrow transplant (BMT) dataset as presented by Guo & So (2018) is used, as in the cause-specific hazards page. The dataset has the following variables:
+
+-   `Group` has three levels, indicating three disease groups.
+
+-   `T` is the disease-free survival time in days. A derived variable `TYears = T/365.25` is used in the analysis.
+
+-   `Status` has value 0 if `T` is censored; 1 if `T` is time to relapse; 2 if `T` is time to death.
+
+-   `WaitTime` is the waiting time to transplant in days.
+
+-   For illustration, a categorical variable `waitCat` is created from `waitTime` as `waitCat = TRUE` if `waitTime > 200`, and `FALSE` otherwise.
+
+```{r}
+#| label: readdata
+#| message: false
+#| warning: false
+bmt <- haven::read_sas(file.path("../data/bmt.sas7bdat")) %>%
+  mutate(
+    Group = factor(
+      Group,
+      levels = c(1, 2, 3),
+      labels = c('ALL', 'AML-Low Risk', 'AML-High Risk')
+    ),
+    Status = factor(
+      Status,
+      levels = c(0, 1, 2),
+      labels = c('Censored', 'Relapse', 'Death')
+    ),
+    TYears = T / 365.25,
+    waitCat = (WaitTime > 200),
+    ID = row_number()
+  )
+```
+
+In all the examples below, `Relapse` is the event of interest and `Death` is the competing event. The model includes `Group` and `waitCat` as covariates.
+
+## Fitting the Fine-Gray model
+
+### The `cmprsk` package
+
+`cmprsk::crr()` needs the covariates as a numeric matrix, so the dummy variables are created with `model.matrix()`. The event of interest is selected with `failcode` and the censoring code with `cencode`.
+
+```{r}
+#| label: fg.cmprsk
+cov.mat <- model.matrix(~ Group + waitCat, data = bmt)[, -1]
+
+fg.1 <- cmprsk::crr(
+  ftime = bmt$TYears,
+  fstatus = bmt$Status,
+  cov1 = cov.mat,
+  failcode = 'Relapse',
+  cencode = 'Censored'
+)
+summary(fg.1)
+```
+
+### The `tidycmprsk` package
+
+`tidycmprsk::crr()` gives the same results with formula syntax. The first level of the status factor must be the censoring level, and `failcode` selects the event of interest.
+
+```{r}
+#| label: fg.tidycmprsk
+fg.2 <- tidycmprsk::crr(
+  survival::Surv(TYears, Status) ~ Group + waitCat,
+  data = bmt,
+  failcode = 'Relapse'
+)
+fg.2
+```
+
+### The `survival` package
+
+`survival::finegray()` creates an expanded dataset for one event type, in which subjects who experience the competing event stay in the risk set with decreasing weights. The model is then fitted with `survival::coxph()` using the weights `fgwt`. The status variable must be a factor whose first level is censoring.
+
+```{r}
+#| label: fg.survival
+fg.data <- survival::finegray(
+  survival::Surv(TYears, Status) ~ Group + waitCat + ID,
+  data = bmt,
+  etype = 'Relapse'
+)
+
+fg.3 <- survival::coxph(
+  survival::Surv(fgstart, fgstop, fgstatus) ~ Group + waitCat + cluster(ID),
+  data = fg.data,
+  weights = fgwt,
+  ties = 'breslow' ## default is 'efron'
+)
+summary(fg.3)
+```
+
+`ID` is kept in the formula of `finegray()` so that it is carried over to the expanded data, where `cluster(ID)` requests the robust sandwich variance used by `cmprsk::crr()`.
+
+### Comparison of the three fits
+
+```{r}
+#| label: fg.compare
+data.frame(
+  method = rep(c('cmprsk', 'tidycmprsk', 'finegray + coxph'), each = 3),
+  term = rep(colnames(cov.mat), 3),
+  coef = c(fg.1$coef, fg.2$tidy$estimate, coef(fg.3)),
+  se = c(sqrt(diag(fg.1$var)), fg.2$tidy$std.error, sqrt(diag(vcov(fg.3))))
+) %>%
+  mutate(across(where(is.numeric), ~ round(.x, 5)))
+```
+
+The two settings in `survival::coxph()` matter:
+
+```{r}
+#| label: fg.defaults
+fg.3.default <- survival::coxph(
+  survival::Surv(fgstart, fgstop, fgstatus) ~ Group + waitCat,
+  data = fg.data,
+  weights = fgwt
+)
+
+data.frame(
+  term = colnames(cov.mat),
+  coef = coef(fg.3.default),
+  se_model_based = sqrt(diag(vcov(fg.3.default))),
+  row.names = NULL
+) %>%
+  mutate(across(where(is.numeric), ~ round(.x, 5)))
+```
+
+With the default Efron ties and the model-based variance, the coefficients differ slightly from `cmprsk::crr()` and the standard errors are smaller.
+
+## Summary
+
+-   `cmprsk::crr()` and `tidycmprsk::crr()` give identical results; `tidycmprsk` adds formula syntax and tidy output.
+
+-   `survival::finegray()` followed by a weighted `survival::coxph()` reproduces `cmprsk::crr()` up to about the 4th decimal place when `ties = 'breslow'` is used (the default is `ties = 'efron'`).
+
+-   `cmprsk::crr()` reports the robust sandwich standard errors of Fine and Gray (1999). To obtain them with `survival::coxph()`, add `cluster(ID)` to the model; without it, the model-based standard errors are smaller.
+
+-   A companion SAS page (PROC PHREG with the `EVENTCODE=` option) and an R vs SAS comparison are not yet available.
+
+::: {.callout-note collapse="true" title="Session Info"}
+```{r}
+#| echo: false
+si <- sessioninfo::session_info(
+  c("cmprsk", "tidycmprsk", "survival"), #Vector of packages used
+  dependencies = FALSE
+)
+si
+```
+
+:::
+
+## Reference
+
+Fine JP and Gray RJ. (1999). "A proportional hazards model for the subdistribution of a competing risk." *Journal of the American Statistical Association*, 94(446), 496-509. <https://doi.org/10.1080/01621459.1999.10474144>
+
+Guo C and So Y. (2018). "Cause-specific analysis of competing risks using the PHREG procedure." In *Proceedings of the SAS Global Forum 2018 Conference*. Cary, NC: SAS Institute Inc. <https://support.sas.com/resources/papers/proceedings18/2159-2018.pdf>.
+
+Therneau T, Crowson C, and Atkinson E. (2024). "Multi-state models and competing risks." <https://cran.r-project.org/web/packages/survival/vignettes/compete.pdf>
