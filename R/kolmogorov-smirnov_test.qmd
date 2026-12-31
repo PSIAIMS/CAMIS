@@ -16,57 +16,67 @@ The K-S test is formulated on the basis of the maximum difference between the ob
 
 # Libraries or Extensions Needed
 
-To perform the Kolmogorov-Smirnov test in R, we will use the `ks.test()` function from the `dgof` package.
-
-```{r}
-#| eval: false
-#| label: libraries
-library(dgof)
-```
+The Kolmogorov-Smirnov test is available in base R as `stats::ks.test()`, so no additional package is needed.
 
 # Data Sources for the Analysis
 
-We will use the `lung` dataset from the `survival` package.
+The K-S test assumes that the variable is continuous. We will use the blood pressure dataset (`data/blood_pressure.csv`), which has 240 patients (120 male and 120 female). The variable analysed is the second blood pressure measurement (`bp_after`), which is recorded to three decimal places and has no tied values.
 
 ```{r}
-#| eval: false
 #| label: load-data
-library(survival)
-attach(lung)
-```
+blood_p <- read.csv("../data/blood_pressure.csv")
 
-Details about the lung dataset can be found in the documentation for the `survival` package, which is available at <https://cran.r-project.org/web/packages/survival/survival.pdf>.
+bp_female <- blood_p$bp_after[blood_p$sex == "Female"]
+bp_male <- blood_p$bp_after[blood_p$sex == "Male"]
+
+anyDuplicated(blood_p$bp_after)
+aggregate(bp_after ~ sex, data = blood_p, FUN = \(x) c(n = length(x), mean = mean(x), sd = sd(x)))
+```
 
 # Statistical Method
 
 ## One-sample K-S test
 
-For this example, we will test whether the Karnofsky performance score rated by physician (`ph.karno`), and Karnofsky performance score rated by patient (`pat.karno`) follow a normal distribution.
+The one-sample test compares the sample with a fully specified distribution. The parameters of the reference distribution have to be given: with `"pnorm"` alone, `ks.test()` compares the data with a standard normal distribution (mean 0 and standard deviation 1).
+
+For this example, we will test whether blood pressure in female patients follows a normal distribution with mean 160 and standard deviation 30. These values are chosen for illustration, without using the data.
 
 ```{r}
-#| eval: false
 #| label: one-sample
-ks.test(ph.karno, "pnorm")
-ks.test(pat.karno, "pnorm")
+ks.test(bp_female, "pnorm", mean = 160, sd = 30)
 ```
 
-Both tests have p-values \< 2.2e-16, which indicates that the distributions of `ph.karno` and `pat.karno` are significantly different from a normal distribution.
+`D` is the largest vertical distance between the empirical distribution function of the sample and the reference distribution. Here `D` = 0.160 with a p-value of 0.004, so there is evidence that blood pressure in female patients does not follow a normal distribution with mean 160 and standard deviation 30. This can be due to a different mean, a different standard deviation or a different shape.
+
+::: callout-note
+The p-value is only valid when the parameters are specified in advance. If the mean and standard deviation are estimated from the same sample, the p-value is too large (the test is conservative). To test normality with estimated parameters, use the Lilliefors correction, for example `nortest::lillie.test()`, or another normality test such as `shapiro.test()`.
+:::
 
 ## Two-sample K-S test
 
-Next, we will compare the distributions of `ph.karno` and `pat.karno` using the two-sample K-S test.
+Next, we will compare the distributions of blood pressure in female and male patients. The two samples must be independent, so this test is not suitable for comparing two measurements from the same patients, such as `bp_before` and `bp_after`.
 
 ```{r}
-#| eval: false
 #| label: two-samples
-ks.test(ph.karno, pat.karno)
+ks.test(bp_female, bp_male)
 ```
 
-The p-value of 0.2084 suggests that there is no significant difference between the distributions of `ph.karno` and `pat.karno`. This indicates that the Karnofsky performance scores rated by physicians and patients are not significantly different in terms of their distribution.
+`D` is now the largest distance between the two empirical distribution functions. With `D` = 0.183 and a p-value of 0.035, there is evidence at the 5% level that the distributions of blood pressure differ between female and male patients.
+
+### Exact and asymptotic p-values
+
+By default, `ks.test()` calculates an exact p-value for two samples when the product of the sample sizes is less than 10,000, and for one sample when there are fewer than 100 observations and no ties. Otherwise it uses the asymptotic distribution, as in the examples above. The `exact` argument changes this:
+
+```{r}
+#| label: exact
+ks.test(bp_female, bp_male, exact = TRUE)
+```
+
+The statistic is the same and only the p-value changes. State which p-value is reported when comparing results between software.
 
 # Conclusion
 
-We demonstrated the use of the Kolmogorov-Smirnov test in R using the ks.test() function from the dgof package, which is straightforward and handy to use. As far as we are aware of, this is the most widely used function in R to perform the Kolmogorov-Smirnov test.
+We demonstrated the one-sample and two-sample Kolmogorov-Smirnov tests in R using `stats::ks.test()`. The variable should be continuous, the reference distribution of the one-sample test should be fully specified in advance, and the samples of the two-sample test should be independent. For discrete reference distributions, see `dgof::ks.test()`.
 
 ::: {.callout-note collapse="true" title="Session Info"}
 ```{r}
@@ -76,7 +86,7 @@ We demonstrated the use of the Kolmogorov-Smirnov test in R using the ks.test() 
 # List all the packages needed
 si <- sessioninfo::session_info(
   # A vector of the R packages used in this file
-  pkgs = c("dgof", "survival"),
+  pkgs = c("stats"),
   dependencies = FALSE
 )
 si
