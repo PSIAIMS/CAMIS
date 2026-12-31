@@ -217,7 +217,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#statistical-method" id="toc-statistical-method" class="nav-link" data-scroll-target="#statistical-method">Statistical Method</a>
   <ul class="collapse">
   <li><a href="#one-sample-k-s-test" id="toc-one-sample-k-s-test" class="nav-link" data-scroll-target="#one-sample-k-s-test">One-sample K-S test</a></li>
-  <li><a href="#two-sample-k-s-test" id="toc-two-sample-k-s-test" class="nav-link" data-scroll-target="#two-sample-k-s-test">Two-sample K-S test</a></li>
+  <li><a href="#two-sample-k-s-test" id="toc-two-sample-k-s-test" class="nav-link" data-scroll-target="#two-sample-k-s-test">Two-sample K-S test</a>
+  <ul class="collapse">
+  <li><a href="#exact-and-asymptotic-p-values" id="toc-exact-and-asymptotic-p-values" class="nav-link" data-scroll-target="#exact-and-asymptotic-p-values">Exact and asymptotic p-values</a></li>
+  </ul></li>
   </ul></li>
   <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion">Conclusion</a></li>
   </ul>
@@ -257,45 +260,99 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="libraries-or-extensions-needed" class="level1">
 <h1>Libraries or Extensions Needed</h1>
-<p>To perform the Kolmogorov-Smirnov test in R, we will use the <code>ks.test()</code> function from the <code>dgof</code> package.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dgof)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>The Kolmogorov-Smirnov test is available in base R as <code>stats::ks.test()</code>, so no additional package is needed.</p>
 </section>
 <section id="data-sources-for-the-analysis" class="level1">
 <h1>Data Sources for the Analysis</h1>
-<p>We will use the <code>lung</code> dataset from the <code>survival</code> package.</p>
+<p>The K-S test assumes that the variable is continuous. We will use the blood pressure dataset (<code>data/blood_pressure.csv</code>), which has 240 patients (120 male and 120 female). The variable analysed is the second blood pressure measurement (<code>bp_after</code>), which is recorded to three decimal places and has no tied values.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(survival)</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">attach</span>(lung)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>blood_p <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"../data/blood_pressure.csv"</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>bp_female <span class="ot">&lt;-</span> blood_p<span class="sc">$</span>bp_after[blood_p<span class="sc">$</span>sex <span class="sc">==</span> <span class="st">"Female"</span>]</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>bp_male <span class="ot">&lt;-</span> blood_p<span class="sc">$</span>bp_after[blood_p<span class="sc">$</span>sex <span class="sc">==</span> <span class="st">"Male"</span>]</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">anyDuplicated</span>(blood_p<span class="sc">$</span>bp_after)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0</code></pre>
 </div>
-<p>Details about the lung dataset can be found in the documentation for the <code>survival</code> package, which is available at <a href="https://cran.r-project.org/web/packages/survival/survival.pdf" class="uri">https://cran.r-project.org/web/packages/survival/survival.pdf</a>.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">aggregate</span>(bp_after <span class="sc">~</span> sex, <span class="at">data =</span> blood_p, <span class="at">FUN =</span> \(x) <span class="fu">c</span>(<span class="at">n =</span> <span class="fu">length</span>(x), <span class="at">mean =</span> <span class="fu">mean</span>(x), <span class="at">sd =</span> <span class="fu">sd</span>(x)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     sex bp_after.n bp_after.mean bp_after.sd
+1 Female  120.00000     168.80963    32.43931
+2   Male  120.00000     175.85400    26.56841</code></pre>
+</div>
+</div>
 </section>
 <section id="statistical-method" class="level1">
 <h1>Statistical Method</h1>
 <section id="one-sample-k-s-test" class="level2">
 <h2 class="anchored" data-anchor-id="one-sample-k-s-test">One-sample K-S test</h2>
-<p>For this example, we will test whether the Karnofsky performance score rated by physician (<code>ph.karno</code>), and Karnofsky performance score rated by patient (<code>pat.karno</code>) follow a normal distribution.</p>
+<p>The one-sample test compares the sample with a fully specified distribution. The parameters of the reference distribution have to be given: with <code>"pnorm"</code> alone, <code>ks.test()</code> compares the data with a standard normal distribution (mean 0 and standard deviation 1).</p>
+<p>For this example, we will test whether blood pressure in female patients follows a normal distribution with mean 160 and standard deviation 30. These values are chosen for illustration, without using the data.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ks.test</span>(ph.karno, <span class="st">"pnorm"</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ks.test</span>(pat.karno, <span class="st">"pnorm"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ks.test</span>(bp_female, <span class="st">"pnorm"</span>, <span class="at">mean =</span> <span class="dv">160</span>, <span class="at">sd =</span> <span class="dv">30</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Asymptotic one-sample Kolmogorov-Smirnov test
+
+data:  bp_female
+D = 0.16013, p-value = 0.004251
+alternative hypothesis: two-sided</code></pre>
 </div>
-<p>Both tests have p-values &lt; 2.2e-16, which indicates that the distributions of <code>ph.karno</code> and <code>pat.karno</code> are significantly different from a normal distribution.</p>
+</div>
+<p><code>D</code> is the largest vertical distance between the empirical distribution function of the sample and the reference distribution. Here <code>D</code> = 0.160 with a p-value of 0.004, so there is evidence that blood pressure in female patients does not follow a normal distribution with mean 160 and standard deviation 30. This can be due to a different mean, a different standard deviation or a different shape.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The p-value is only valid when the parameters are specified in advance. If the mean and standard deviation are estimated from the same sample, the p-value is too large (the test is conservative). To test normality with estimated parameters, use the Lilliefors correction, for example <code>nortest::lillie.test()</code>, or another normality test such as <code>shapiro.test()</code>.</p>
+</div>
+</div>
 </section>
 <section id="two-sample-k-s-test" class="level2">
 <h2 class="anchored" data-anchor-id="two-sample-k-s-test">Two-sample K-S test</h2>
-<p>Next, we will compare the distributions of <code>ph.karno</code> and <code>pat.karno</code> using the two-sample K-S test.</p>
+<p>Next, we will compare the distributions of blood pressure in female and male patients. The two samples must be independent, so this test is not suitable for comparing two measurements from the same patients, such as <code>bp_before</code> and <code>bp_after</code>.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ks.test</span>(ph.karno, pat.karno)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ks.test</span>(bp_female, bp_male)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Asymptotic two-sample Kolmogorov-Smirnov test
+
+data:  bp_female and bp_male
+D = 0.18333, p-value = 0.03543
+alternative hypothesis: two-sided</code></pre>
 </div>
-<p>The p-value of 0.2084 suggests that there is no significant difference between the distributions of <code>ph.karno</code> and <code>pat.karno</code>. This indicates that the Karnofsky performance scores rated by physicians and patients are not significantly different in terms of their distribution.</p>
+</div>
+<p><code>D</code> is now the largest distance between the two empirical distribution functions. With <code>D</code> = 0.183 and a p-value of 0.035, there is evidence at the 5% level that the distributions of blood pressure differ between female and male patients.</p>
+<section id="exact-and-asymptotic-p-values" class="level3">
+<h3 class="anchored" data-anchor-id="exact-and-asymptotic-p-values">Exact and asymptotic p-values</h3>
+<p>By default, <code>ks.test()</code> calculates an exact p-value for two samples when the product of the sample sizes is less than 10,000, and for one sample when there are fewer than 100 observations and no ties. Otherwise it uses the asymptotic distribution, as in the examples above. The <code>exact</code> argument changes this:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ks.test</span>(bp_female, bp_male, <span class="at">exact =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Exact two-sample Kolmogorov-Smirnov test
+
+data:  bp_female and bp_male
+D = 0.18333, p-value = 0.03522
+alternative hypothesis: two-sided</code></pre>
+</div>
+</div>
+<p>The statistic is the same and only the p-value changes. State which p-value is reported when comparing results between software.</p>
+</section>
 </section>
 </section>
 <section id="conclusion" class="level1">
 <h1>Conclusion</h1>
-<p>We demonstrated the use of the Kolmogorov-Smirnov test in R using the ks.test() function from the dgof package, which is straightforward and handy to use. As far as we are aware of, this is the most widely used function in R to perform the Kolmogorov-Smirnov test.</p>
+<p>We demonstrated the one-sample and two-sample Kolmogorov-Smirnov tests in R using <code>stats::ks.test()</code>. The variable should be continuous, the reference distribution of the one-sample test should be fully specified in advance, and the samples of the two-sample test should be independent. For discrete reference distributions, see <code>dgof::ks.test()</code>.</p>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -304,33 +361,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div class="cell">
 <div class="cell-output cell-output-stdout">
 <pre><code>─ Session info ───────────────────────────────────────────────────────────────
  setting  value
  version  R version 4.5.3 (2026-03-11)
- os       Ubuntu 24.04.4 LTS
+ os       Ubuntu 24.04.5 LTS
  system   x86_64, linux-gnu
  ui       X11
  language (EN)
  collate  C.UTF-8
  ctype    C.UTF-8
  tz       UTC
- date     2026-08-25
+ date     2026-12-31
  pandoc   3.10 @ /opt/quarto/bin/tools/ (via rmarkdown)
- quarto   1.10.18 @ /usr/local/bin/quarto
-
-─ Packages ───────────────────────────────────────────────────────────────────
- ! package  * version date (UTC) lib source
- R dgof       &lt;NA&gt;    &lt;NA&gt;       [?] &lt;NA&gt;
-   survival   3.8-6   2026-01-16 [2] CRAN (R 4.5.3)
-
- [1] /home/runner/work/CAMIS/CAMIS/renv/library/linux-ubuntu-noble/R-4.5/x86_64-pc-linux-gnu
- [2] /opt/R/4.5.3/lib/R/library
-
- R ── Package was removed from disk.
+ quarto   1.11.10 @ /usr/local/bin/quarto
 
 ──────────────────────────────────────────────────────────────────────────────</code></pre>
 </div>
